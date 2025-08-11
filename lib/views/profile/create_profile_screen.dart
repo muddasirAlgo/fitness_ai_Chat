@@ -8,12 +8,30 @@ import '../../components/app_button.dart';
 import '../../components/app_nav_bar.dart';
 import '../../theme/app_colors.dart';
 
-class CreateProfileScreen extends StatelessWidget {
+class CreateProfileScreen extends StatefulWidget {
   const CreateProfileScreen({super.key});
 
   @override
+  State<CreateProfileScreen> createState() => _CreateProfileScreenState();
+}
+
+class _CreateProfileScreenState extends State<CreateProfileScreen> {
+  late AuthController controller;
+
+  @override
+  void initState() {
+    super.initState();
+    controller = Get.put(AuthController());
+    // Check if profile data is already loaded, if not fetch it
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (controller.userProfile.value == null) {
+        controller.checkAndFetchUserProfile();
+      }
+    });
+  }
+
+  @override
   Widget build(BuildContext context) {
-    final AuthController controller = Get.put(AuthController());
 
     return Scaffold(
       backgroundColor: AppColors.background,
@@ -23,10 +41,14 @@ class CreateProfileScreen extends StatelessWidget {
             // Header with back button
             Container(
               padding: const EdgeInsets.all(16),
-              child: AppText.headlineMedium(
-                text: 'Create Your Profile',
-                textAlign: TextAlign.center,
-              ),
+              child: Obx(() => AppText.headlineMedium(
+                    text: controller.isLoadingProfile.value 
+                        ? 'Loading Profile...'
+                        : (controller.userProfile.value?.profile?.isProfileComplete ?? false)
+                            ? 'Edit Your Profile'
+                            : 'Create Your Profile',
+                    textAlign: TextAlign.center,
+                  )),
             ),
 
             // Profile Content
@@ -46,28 +68,29 @@ class CreateProfileScreen extends StatelessWidget {
                       const SizedBox(height: 20),
 
                       // Profile Completion
-                      Row(
+                      Obx(() => Row(
                         children: [
                           AppText.titleLarge(
                             text: 'Profile Completion',
                           ),
                           const Spacer(),
-                          Obx(() => AppText.titleMedium(
-                                text:
-                                    '${controller.profileCompletionPercentage.value.toInt()}%',
-                                color: AppColors.primary,
-                                fontWeight: FontWeight.w600,
-                              )),
+                          AppText.titleMedium(
+                            text: controller.isLoadingProfile.value
+                                ? 'Loading...'
+                                : '${controller.profileCompletionPercentage.value.toInt()}%',
+                            color: AppColors.primary,
+                            fontWeight: FontWeight.w600,
+                          ),
                         ],
-                      ),
+                      )),
 
                       const SizedBox(height: 8),
 
                       // Progress Bar
                       Obx(() => LinearProgressIndicator(
-                            value:
-                                controller.profileCompletionPercentage.value /
-                                    100,
+                            value: controller.isLoadingProfile.value
+                                ? 0.0
+                                : controller.profileCompletionPercentage.value / 100,
                             backgroundColor: AppColors.background,
                             valueColor: const AlwaysStoppedAnimation<Color>(
                                 AppColors.primary),
@@ -81,6 +104,7 @@ class CreateProfileScreen extends StatelessWidget {
                       AppTextField.name(
                         hintText: 'Name',
                         onChanged: controller.updateName,
+                        controller: controller.nameController,
                       ),
 
                       const SizedBox(height: 16),
@@ -89,6 +113,7 @@ class CreateProfileScreen extends StatelessWidget {
                       AppTextField.phone(
                         hintText: 'Phone Number',
                         onChanged: controller.updatePhoneNumber,
+                        controller: controller.phoneNumberController,
                       ),
 
                       const SizedBox(height: 16),
@@ -97,6 +122,7 @@ class CreateProfileScreen extends StatelessWidget {
                       AppTextField.basic(
                         hintText: 'Location',
                         onChanged: controller.updateLocation,
+                        controller: controller.locationController,
                       ),
 
                       const SizedBox(height: 16),
@@ -229,10 +255,14 @@ class CreateProfileScreen extends StatelessWidget {
                       const SizedBox(height: 32),
 
                       // Save Profile Button
-                      AppButton.primary(
-                        text: 'Save Profile',
-                        onPressed: controller.saveProfile,
-                      ),
+                      Obx(() => AppButton.primary(
+                            text: controller.isLoadingProfile.value
+                                ? 'Loading...'
+                                : (controller.userProfile.value?.profile?.isProfileComplete ?? false)
+                                    ? 'Update Profile'
+                                    : 'Save Profile',
+                            onPressed: controller.isLoadingProfile.value ? () {} : controller.saveProfile,
+                          )),
 
                       const SizedBox(height: 20),
                     ],

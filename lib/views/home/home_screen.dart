@@ -3,9 +3,14 @@ import 'package:flutter/material.dart';
 import '../../components/app_text.dart';
 import '../../theme/app_colors.dart';
 
-class HomeScreen extends StatelessWidget {
+class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
 
+  @override
+  State<HomeScreen> createState() => _HomeScreenState();
+}
+
+class _HomeScreenState extends State<HomeScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -41,18 +46,21 @@ class HomeScreen extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(width: 16),
-                  // Notification Bell
-                  Container(
-                    width: 40,
-                    height: 40,
-                    decoration: BoxDecoration(
-                      color: AppColors.cardBackground,
-                      borderRadius: BorderRadius.circular(20),
-                    ),
-                    child: const Icon(
-                      Icons.notifications,
-                      color: AppColors.white,
-                      size: 24,
+                  // Add Data Button
+                  GestureDetector(
+                    onTap: () => Navigator.pushNamed(context, '/daily-input'),
+                    child: Container(
+                      width: 40,
+                      height: 40,
+                      decoration: BoxDecoration(
+                        color: AppColors.primary,
+                        borderRadius: BorderRadius.circular(20),
+                      ),
+                      child: const Icon(
+                        Icons.add,
+                        color: AppColors.white,
+                        size: 24,
+                      ),
                     ),
                   ),
                 ],
@@ -93,6 +101,11 @@ class HomeScreen extends StatelessWidget {
                       // Recent Activities Section
                       _buildRecentActivitiesSection(),
                       
+                      const SizedBox(height: 24),
+                      
+                      // Learning Sessions Section
+                      _buildLearningSessionsSection(),
+                      
                       const SizedBox(height: 20),
                     ],
                   ),
@@ -112,9 +125,22 @@ class HomeScreen extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        AppText.titleLarge(
-          text: "Today's Progress",
-          fontWeight: FontWeight.w600,
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            AppText.titleLarge(
+              text: "Today's Progress",
+              fontWeight: FontWeight.w600,
+            ),
+            GestureDetector(
+              onTap: () => Navigator.pushNamed(context, '/progress-detail'),
+              child: AppText.bodyMedium(
+                text: 'View Details',
+                color: AppColors.primary,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ],
         ),
         const SizedBox(height: 16),
         
@@ -196,9 +222,22 @@ class HomeScreen extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        AppText.titleLarge(
-          text: 'Activity Heatmap',
-          fontWeight: FontWeight.w600,
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            AppText.titleLarge(
+              text: 'Activity Heatmap',
+              fontWeight: FontWeight.w600,
+            ),
+            GestureDetector(
+              onTap: () => Navigator.pushNamed(context, '/activity-heatmap'),
+              child: AppText.bodyMedium(
+                text: 'View Map',
+                color: AppColors.primary,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ],
         ),
         const SizedBox(height: 16),
         Container(
@@ -266,9 +305,22 @@ class HomeScreen extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        AppText.titleLarge(
-          text: 'Monthly Stats',
-          fontWeight: FontWeight.w600,
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            AppText.titleLarge(
+              text: 'Monthly Stats',
+              fontWeight: FontWeight.w600,
+            ),
+            GestureDetector(
+              onTap: () => Navigator.pushNamed(context, '/monthly-stats'),
+              child: AppText.bodyMedium(
+                text: 'View Analytics',
+                color: AppColors.primary,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ],
         ),
         const SizedBox(height: 16),
         
@@ -397,9 +449,22 @@ class HomeScreen extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        AppText.titleLarge(
-          text: 'Recent Activities',
-          fontWeight: FontWeight.w600,
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            AppText.titleLarge(
+              text: 'Recent Activities',
+              fontWeight: FontWeight.w600,
+            ),
+            GestureDetector(
+              onTap: () => Navigator.pushNamed(context, '/activities-history'),
+              child: AppText.bodyMedium(
+                text: 'View History',
+                color: AppColors.primary,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ],
         ),
         const SizedBox(height: 16),
         
@@ -481,6 +546,126 @@ class HomeScreen extends StatelessWidget {
                 ),
               ],
             ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildLearningSessionsSection() {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            AppText.titleLarge(
+              text: 'Learning Sessions',
+              fontWeight: FontWeight.w600,
+            ),
+            GestureDetector(
+              onTap: () => Navigator.pushNamed(context, '/learning-sessions'),
+              child: AppText.bodyMedium(
+                text: 'View All',
+                color: AppColors.primary,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 16),
+        
+        _buildLearningCard(
+          title: 'Nutrition Basics',
+          instructor: 'Dr. Sarah Johnson',
+          duration: '25 min',
+          progress: 0.75,
+          icon: '🥗',
+        ),
+        
+        const SizedBox(height: 12),
+        
+        _buildLearningCard(
+          title: 'Proper Form Guide',
+          instructor: 'Mike Chen',
+          duration: '35 min',
+          progress: 0.45,
+          icon: '💪',
+        ),
+      ],
+    );
+  }
+
+  Widget _buildLearningCard({
+    required String title,
+    required String instructor,
+    required String duration,
+    required double progress,
+    required String icon,
+  }) {
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: AppColors.cardBackground,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(
+          color: AppColors.primary.withOpacity(0.3),
+        ),
+      ),
+      child: Row(
+        children: [
+          Container(
+            width: 50,
+            height: 50,
+            decoration: BoxDecoration(
+              color: AppColors.primary.withOpacity(0.2),
+              borderRadius: BorderRadius.circular(12),
+            ),
+            child: Center(
+              child: Text(
+                icon,
+                style: const TextStyle(fontSize: 24),
+              ),
+            ),
+          ),
+          const SizedBox(width: 16),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                AppText.titleMedium(
+                  text: title,
+                  fontWeight: FontWeight.w600,
+                ),
+                const SizedBox(height: 4),
+                AppText.bodySmall(
+                  text: 'by $instructor',
+                  color: AppColors.textSecondary,
+                ),
+                const SizedBox(height: 4),
+                Row(
+                  children: [
+                    Icon(Icons.access_time, color: AppColors.textSecondary, size: 16),
+                    const SizedBox(width: 4),
+                    AppText.bodySmall(
+                      text: duration,
+                      color: AppColors.textSecondary,
+                    ),
+                    const SizedBox(width: 16),
+                    AppText.bodySmall(
+                      text: '${(progress * 100).toInt()}% completed',
+                      color: AppColors.primary,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+          Icon(
+            Icons.play_circle,
+            color: AppColors.primary,
+            size: 32,
           ),
         ],
       ),

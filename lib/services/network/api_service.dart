@@ -141,6 +141,7 @@ class Api {
     }
   }
 
+
   ///delete Method
   delete({url}) async {
     showLoader();
@@ -365,7 +366,11 @@ class Api {
       } else {
         if (e.response != null) {
           // Don't show snackbar here, let _returnResponse handle it
+            if (isShowLoading == true) {
+        hideLoader();
+      }
           return e.response;
+          
         } else {
           AppSnackbar.showError(
             title: 'Error',

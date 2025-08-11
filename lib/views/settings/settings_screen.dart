@@ -6,10 +6,21 @@ import '../../components/app_button.dart';
 import '../../components/app_nav_bar.dart';
 import '../../theme/app_colors.dart';
 
-class SettingsScreen extends StatelessWidget {
-  SettingsScreen({super.key});
+class SettingsScreen extends StatefulWidget {
+  const SettingsScreen({super.key});
 
-  final AuthController authController = Get.put(AuthController());
+  @override
+  State<SettingsScreen> createState() => _SettingsScreenState();
+}
+
+class _SettingsScreenState extends State<SettingsScreen> {
+  late AuthController authController;
+
+  @override
+  void initState() {
+    super.initState();
+    authController = Get.put(AuthController());
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -49,8 +60,11 @@ class SettingsScreen extends StatelessWidget {
                             icon: Icons.person_outline,
                             title: 'Edit Profile',
                             subtitle: 'Update your personal information',
-                            onTap: () {
-                              // Navigate to edit profile
+                            onTap: () async {
+                              // Fetch user profile data before navigating to edit profile
+                              await authController.checkAndFetchUserProfile();
+                              // Navigate to create profile screen for editing
+                              Get.toNamed('/create-profile');
                             },
                           ),
                           _buildSettingItem(
@@ -75,6 +89,15 @@ class SettingsScreen extends StatelessWidget {
                             subtitle: 'Get help and contact support',
                             onTap: () {
                               // Navigate to help
+                            },
+                          ),
+                          _buildSettingItem(
+                            icon: Icons.password,
+                            title: 'Change Password',
+                            subtitle: 'Change your password with simple steps',
+                            onTap: () {
+                              // Navigate to change password screen
+                              Get.toNamed('/change-password');
                             },
                           ),
                           const Spacer(),

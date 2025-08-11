@@ -24,5 +24,7 @@ const userCreateProfile = "auth/user/create-profile";
 const updateProfile = "auth/user/update-profile";
 
 // < ---------------------  CHAT APIS --------------------- >
+const newChat = "chat/new-chat";
 const fetchAllChatHistory = "chat/allChats";
-const fetchChatMessages = "chat/messages";
+const fetchChatMessages = "chat/id";
+const personalizedChat = "chat/personalized-response";

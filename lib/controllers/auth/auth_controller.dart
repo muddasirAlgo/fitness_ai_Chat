@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:developer';
 
 import 'package:fitness_chat_application/helper/check_connectivity_controller.dart';
+import 'package:fitness_chat_application/modals/userProfile_modal.dart';
 import 'package:fitness_chat_application/services/network/api_list.dart';
 import 'package:fitness_chat_application/services/network/api_service.dart';
 import 'package:fitness_chat_application/views/otp/otpVerificationModal.dart';
@@ -16,9 +17,28 @@ class AuthController extends GetxController {
     _calculateProfileCompletion();
   }
 
+  @override
+  void onClose() {
+    nameController.dispose();
+    phoneNumberController.dispose();
+    locationController.dispose();
+    pinCodeController.dispose();
+    oldPasswordController.dispose();
+    newPasswordController.dispose();
+    confirmNewPasswordController.dispose();
+    super.onClose();
+  }
+
   // Observable variables
   final RxBool isPasswordVisible = false.obs;
   final RxBool isConfirmPasswordVisible = false.obs;
+
+  // Change password observable variables
+  final RxBool isOldPasswordVisible = false.obs;
+  final RxBool isNewPasswordVisible = false.obs;
+  final RxBool isConfirmNewPasswordVisible = false.obs;
+  final RxBool isChangingPassword = false.obs;
+
   final ConnectivityController connectivityController =
       Get.find<ConnectivityController>();
 
@@ -28,6 +48,11 @@ class AuthController extends GetxController {
   final RxString confirmPassword = ''.obs;
   final RxString fullName = ''.obs;
   final RxString username = ''.obs;
+
+  // Change password form data
+  final RxString oldPassword = ''.obs;
+  final RxString newPassword = ''.obs;
+  final RxString confirmNewPassword = ''.obs;
 
   // Profile fields
   final RxString name = ''.obs;
@@ -44,6 +69,9 @@ class AuthController extends GetxController {
   final Rx<DateTime> selectedDate = DateTime.now().obs;
   final RxDouble profileCompletionPercentage = 0.0.obs;
 
+  // Loading state
+  final RxBool isLoadingProfile = false.obs;
+
   // Purpose of joining options
   final List<String> purposeOptions = [
     'Weight Loss',
@@ -57,6 +85,17 @@ class AuthController extends GetxController {
 
   final pinCodeController = TextEditingController();
 
+  // Text field controllers for profile editing
+  final TextEditingController nameController = TextEditingController();
+  final TextEditingController phoneNumberController = TextEditingController();
+  final TextEditingController locationController = TextEditingController();
+
+  // Text field controllers for change password
+  final TextEditingController oldPasswordController = TextEditingController();
+  final TextEditingController newPasswordController = TextEditingController();
+  final TextEditingController confirmNewPasswordController =
+      TextEditingController();
+
   // Toggle password visibility
   void togglePasswordVisibility() {
     isPasswordVisible.value = !isPasswordVisible.value;
@@ -65,6 +104,21 @@ class AuthController extends GetxController {
   // Toggle confirm password visibility
   void toggleConfirmPasswordVisibility() {
     isConfirmPasswordVisible.value = !isConfirmPasswordVisible.value;
+  }
+
+  // Toggle old password visibility
+  void toggleOldPasswordVisibility() {
+    isOldPasswordVisible.value = !isOldPasswordVisible.value;
+  }
+
+  // Toggle new password visibility
+  void toggleNewPasswordVisibility() {
+    isNewPasswordVisible.value = !isNewPasswordVisible.value;
+  }
+
+  // Toggle confirm new password visibility
+  void toggleConfirmNewPasswordVisibility() {
+    isConfirmNewPasswordVisible.value = !isConfirmNewPasswordVisible.value;
   }
 
   // Login functionality
@@ -159,7 +213,12 @@ class AuthController extends GetxController {
       return;
     }
 
-    await createProfile();
+    // Check if profile already exists to determine whether to create or update
+    if (userProfile.value?.profile?.isProfileComplete == true) {
+      await updateUserProfile();
+    } else {
+      await createProfile();
+    }
   }
 
   // Update profile values
@@ -209,6 +268,19 @@ class AuthController extends GetxController {
   void updatePurposeOfJoining(String value) {
     purposeOfJoining.value = value;
     _calculateProfileCompletion();
+  }
+
+  // Update change password fields
+  void updateOldPassword(String value) {
+    oldPassword.value = value;
+  }
+
+  void updateNewPassword(String value) {
+    newPassword.value = value;
+  }
+
+  void updateConfirmNewPassword(String value) {
+    confirmNewPassword.value = value;
   }
 
   // Calculate profile completion percentage
@@ -500,7 +572,7 @@ class AuthController extends GetxController {
         "dailyIntakeProteins": proteinIntake.value.toStringAsFixed(2),
         "dailyIntakeCalories": calorieIntake.value.toStringAsFixed(2),
         "fat": fatIntake.value.toStringAsFixed(2),
-        "dob": selectedDate.value.toString(),
+        "dob": "${selectedDate.value.year}-${selectedDate.value.month.toString().padLeft(2, '0')}-${selectedDate.value.day.toString().padLeft(2, '0')}",
       };
 
       log("Login-FormData: $formData");
@@ -526,6 +598,168 @@ class AuthController extends GetxController {
     }
   }
 
+  //XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX UPDATE PROFILE FUNCTION XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX
+  updateUserProfile() async {
+    try {
+      bool hasConnection =
+          await connectivityController.checkInternetConnectivity();
+      if (!hasConnection) {
+        AppSnackbar.showError(
+          title: 'Network Error',
+          message: 'Please check your internet connection!',
+        );
+        return;
+      }
+
+      var formData = {
+        "name": name.value.trim(),
+        "phoneNumber": "+92${phoneNumber.value.trim()}",
+        "address": location.value.trim(),
+        "location": location.value.trim(),
+        "purposeOfJoining": purposeOfJoining.value.trim(),
+        "height": height.value.toStringAsFixed(2),
+        "weight": weight.value.toStringAsFixed(2),
+        "dailyIntakeProteins": proteinIntake.value.toStringAsFixed(2),
+        "dailyIntakeCalories": calorieIntake.value.toStringAsFixed(2),
+        "fat": fatIntake.value.toStringAsFixed(2),
+        "dob": "${selectedDate.value.year}-${selectedDate.value.month.toString().padLeft(2, '0')}-${selectedDate.value.day.toString().padLeft(2, '0')}",
+      };
+
+      log("Update Profile FormData: $formData");
+      var response = await Api().put(formData, updateProfile);
+      if (response.statusCode == 200) {
+        print("Update Profile Response: $response");
+        AppSnackbar.showSuccess(
+          title: 'Success',
+          message: 'Profile updated successfully!',
+        );
+
+        // Refresh the profile data
+        await getUserProfile();
+      } else if (response.statusCode == 400) {
+        AppSnackbar.showError(
+          title: 'Error',
+          message: response.data['message'],
+        );
+      } else {
+        debugPrint(response.data['message']);
+        var errorMessage = response.data['message'] ?? 'Something went wrong';
+        AppSnackbar.showError(
+          title: 'Error',
+          message: errorMessage,
+        );
+      }
+    } catch (e) {
+      debugPrint("Catch Exception Auth: $e");
+    }
+  }
+
+  //XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX CHANGE PASSWORD FUNCTION XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX
+  changePassword() async {
+    try {
+      // Validate required fields
+      if (oldPassword.value.isEmpty) {
+        AppSnackbar.showError(
+          title: 'Error',
+          message: 'Please enter your current password',
+        );
+        return;
+      }
+
+      if (newPassword.value.isEmpty) {
+        AppSnackbar.showError(
+          title: 'Error',
+          message: 'Please enter your new password',
+        );
+        return;
+      }
+
+      if (confirmNewPassword.value.isEmpty) {
+        AppSnackbar.showError(
+          title: 'Error',
+          message: 'Please confirm your new password',
+        );
+        return;
+      }
+
+      if (newPassword.value != confirmNewPassword.value) {
+        AppSnackbar.showError(
+          title: 'Error',
+          message: 'New passwords do not match',
+        );
+        return;
+      }
+
+      if (!isPasswordStrong(newPassword.value)) {
+        AppSnackbar.showError(
+          title: 'Validation Error',
+          message:
+              'Password should contain one number, one uppercase, one lowercase, one special character and be at least 8 characters long',
+        );
+        return;
+      }
+
+      bool hasConnection =
+          await connectivityController.checkInternetConnectivity();
+      if (!hasConnection) {
+        AppSnackbar.showError(
+          title: 'Network Error',
+          message: 'Please check your internet connection!',
+        );
+        return;
+      }
+
+      isChangingPassword.value = true;
+
+      var formData = {
+        "oldPassword": oldPassword.value.trim(),
+        "newPassword": newPassword.value.trim(),
+        "confirmPassword": confirmNewPassword.value.trim(),
+      };
+
+      debugPrint("Change Password FormData: $formData");
+      var response = await Api().put(formData, userUpdatePass);
+
+      if (response.statusCode == 200) {
+        debugPrint("Change Password Response: $response");
+        AppSnackbar.showSuccess(
+          title: 'Success',
+          message: 'Password changed successfully!',
+        );
+
+        // Clear form data
+        _clearChangePasswordForm();
+        Get.back();
+      } else {
+        debugPrint(response.data['message']);
+        var errorMessage = response.data['message'] ?? 'Something went wrong';
+        AppSnackbar.showError(
+          title: 'Error',
+          message: errorMessage,
+        );
+      }
+    } catch (e) {
+      debugPrint("Catch Exception changePassword: $e");
+      AppSnackbar.showError(
+        title: 'Error',
+        message: 'Failed to change password',
+      );
+    } finally {
+      isChangingPassword.value = false;
+    }
+  }
+
+  // Clear change password form data
+  void _clearChangePasswordForm() {
+    oldPassword.value = '';
+    newPassword.value = '';
+    confirmNewPassword.value = '';
+
+    oldPasswordController.clear();
+    newPasswordController.clear();
+    confirmNewPasswordController.clear();
+  }
+
   userLogout() async {
     var formData = {};
     var response = await Api().post(formData, userLogoutApi);
@@ -540,5 +774,156 @@ class AuthController extends GetxController {
         message: 'Something went wrong',
       );
     }
+  }
+
+  //XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX GET USER PROFILE FUNCTION XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX
+  final Rx<UserProfile?> userProfile = Rx<UserProfile?>(null);
+  getUserProfile() async {
+    try {
+      isLoadingProfile.value = true;
+      bool hasConnection =
+          await connectivityController.checkInternetConnectivity();
+      if (!hasConnection) {
+        AppSnackbar.showError(
+          title: 'Network Error',
+          message: 'Please check your internet connection!',
+        );
+        return;
+      }
+
+      var response = await Api().get(url: fetchProfile);
+      if (response.statusCode == 200) {
+        userProfile.value = UserProfile.fromJson(response.data);
+
+        // If profile is complete, populate the form fields with user data
+        if (userProfile.value?.profile?.isProfileComplete == true) {
+          _populateProfileData();
+        }
+
+        update();
+      } else {
+        AppSnackbar.showError(
+          title: 'Error',
+          message: 'Something went wrong',
+        );
+      }
+    } catch (e) {
+      debugPrint("Catch Exception getUserProfile: $e");
+      AppSnackbar.showError(
+        title: 'Error',
+        message: 'Failed to fetch profile data',
+      );
+    } finally {
+      isLoadingProfile.value = false;
+    }
+  }
+
+  // Populate profile data with fetched user information
+  void _populateProfileData() {
+    if (userProfile.value?.profile != null) {
+      final profile = userProfile.value!.profile!;
+
+      // Populate basic profile fields
+      name.value = profile.name ?? '';
+      phoneNumber.value = profile.phoneNumber?.replaceFirst('+92', '') ?? '';
+      location.value = profile.location ?? '';
+      purposeOfJoining.value = profile.purposeOfJoining.toString();
+
+      // Set controller values for text fields
+      nameController.text = profile.name ?? '';
+      phoneNumberController.text =
+          profile.phoneNumber?.replaceFirst('+92', '') ?? '';
+      locationController.text = profile.location ?? '';
+    }
+
+    if (userProfile.value?.healthMetrics != null) {
+      final healthMetrics = userProfile.value!.healthMetrics!;
+
+      // Populate health metrics
+      height.value = healthMetrics.height?.toDouble() ?? 150.0;
+      weight.value = healthMetrics.weight?.toDouble() ?? 50.0;
+      proteinIntake.value =
+          healthMetrics.dailyIntakeProteins?.toDouble() ?? 100.0;
+      calorieIntake.value =
+          healthMetrics.dailyIntakeCalories?.toDouble() ?? 1000.0;
+      fatIntake.value = healthMetrics.fat?.toDouble() ?? 50.0;
+
+      if (healthMetrics.dob != null) {
+        selectedDate.value = healthMetrics.dob!;
+      }
+    }
+
+    // Recalculate profile completion percentage
+    _calculateProfileCompletion();
+  }
+
+  // Check if user profile is complete and fetch data if needed
+  Future<void> checkAndFetchUserProfile() async {
+    try {
+      isLoadingProfile.value = true;
+      bool hasConnection =
+          await connectivityController.checkInternetConnectivity();
+      if (!hasConnection) {
+        AppSnackbar.showError(
+          title: 'Network Error',
+          message: 'Please check your internet connection!',
+        );
+        return;
+      }
+
+      var response = await Api().get(url: fetchProfile);
+      if (response.statusCode == 200) {
+        userProfile.value = UserProfile.fromJson(response.data);
+
+        // If profile is complete, populate the form fields
+        if (userProfile.value?.profile?.isProfileComplete == true) {
+          _populateProfileData();
+          AppSnackbar.showSuccess(
+            title: 'Profile Loaded',
+            message: 'Your profile data has been loaded successfully',
+          );
+        } else {
+          // Clear form data if profile is not complete
+          _clearFormData();
+        }
+
+        update();
+      } else {
+        AppSnackbar.showError(
+          title: 'Error',
+          message: 'Failed to fetch profile data',
+        );
+      }
+    } catch (e) {
+      debugPrint("Catch Exception checkAndFetchUserProfile: $e");
+      AppSnackbar.showError(
+        title: 'Error',
+        message: 'Failed to check profile status',
+      );
+    } finally {
+      isLoadingProfile.value = false;
+    }
+  }
+
+  // Clear form data
+  void _clearFormData() {
+    name.value = '';
+    phoneNumber.value = '';
+    location.value = '';
+    purposeOfJoining.value = '';
+
+    nameController.clear();
+    phoneNumberController.clear();
+    locationController.clear();
+
+    // Reset to default values
+    height.value = 150.0;
+    weight.value = 50.0;
+    proteinIntake.value = 100.0;
+    calorieIntake.value = 1000.0;
+    fatIntake.value = 50.0;
+    selectedDate.value = DateTime.now();
+
+    _calculateProfileCompletion();
   }
 }
