@@ -1,51 +1,13 @@
 import 'package:flutter/material.dart';
+import 'package:get/get.dart';
 import '../../components/app_text.dart';
 import '../../theme/app_colors.dart';
+import '../../controllers/health_metrics/health_metrics_controller.dart';
 
-class WaterSleepTrackingScreen extends StatefulWidget {
-  const WaterSleepTrackingScreen({super.key});
+class WaterSleepTrackingScreen extends StatelessWidget {
+  WaterSleepTrackingScreen({super.key});
 
-  @override
-  State<WaterSleepTrackingScreen> createState() => _WaterSleepTrackingScreenState();
-}
-
-class _WaterSleepTrackingScreenState extends State<WaterSleepTrackingScreen> {
-  final _formKey = GlobalKey<FormState>();
-  
-  // Form controllers
-  final TextEditingController _waterAmountController = TextEditingController();
-  final TextEditingController _sleepHoursController = TextEditingController();
-  final TextEditingController _sleepQualityController = TextEditingController();
-  final TextEditingController _bedtimeController = TextEditingController();
-  final TextEditingController _wakeTimeController = TextEditingController();
-  final TextEditingController _notesController = TextEditingController();
-  
-  // Tracking data
-  DateTime selectedDate = DateTime.now();
-  List<Map<String, dynamic>> waterEntries = [];
-  Map<String, dynamic>? sleepEntry;
-  
-  // Water tracking
-  double dailyWaterGoal = 3.0; // liters
-  double currentWaterIntake = 0.0;
-  
-  // Sleep tracking
-  double dailySleepGoal = 8.0; // hours
-  double currentSleepHours = 0.0;
-  
-  // Quick water amounts
-  List<double> quickWaterAmounts = [0.25, 0.5, 0.75, 1.0, 1.5, 2.0];
-
-  @override
-  void dispose() {
-    _waterAmountController.dispose();
-    _sleepHoursController.dispose();
-    _sleepQualityController.dispose();
-    _bedtimeController.dispose();
-    _wakeTimeController.dispose();
-    _notesController.dispose();
-    super.dispose();
-  }
+  final HealthMetricsController controller = Get.put(HealthMetricsController());
 
   @override
   Widget build(BuildContext context) {
@@ -66,11 +28,11 @@ class _WaterSleepTrackingScreenState extends State<WaterSleepTrackingScreen> {
         actions: [
           IconButton(
             icon: const Icon(Icons.calendar_today, color: AppColors.white),
-            onPressed: () => _selectDate(context),
+            onPressed: () => controller.selectDate(context),
           ),
           PopupMenuButton<String>(
             icon: const Icon(Icons.more_vert, color: AppColors.white),
-            onSelected: (value) => _navigateToScreen(value),
+            onSelected: (value) => controller.navigateToScreen(value),
             itemBuilder: (context) => [
               const PopupMenuItem(
                 value: '/daily-input',
@@ -171,7 +133,7 @@ class _WaterSleepTrackingScreenState extends State<WaterSleepTrackingScreen> {
   }
 
   Widget _buildDateDisplay() {
-    return Container(
+    return Obx(() => Container(
       padding: const EdgeInsets.all(16),
       child: Row(
         mainAxisAlignment: MainAxisAlignment.center,
@@ -179,13 +141,13 @@ class _WaterSleepTrackingScreenState extends State<WaterSleepTrackingScreen> {
           Icon(Icons.calendar_today, color: AppColors.white, size: 20),
           const SizedBox(width: 8),
           AppText.titleLarge(
-            text: '${selectedDate.day}/${selectedDate.month}/${selectedDate.year}',
+            text: '${controller.selectedDate.value.day}/${controller.selectedDate.value.month}/${controller.selectedDate.value.year}',
             color: AppColors.white,
             fontWeight: FontWeight.w600,
           ),
         ],
       ),
-    );
+    ));
   }
 
   Widget _buildWaterTrackingSection() {
@@ -200,7 +162,7 @@ class _WaterSleepTrackingScreenState extends State<WaterSleepTrackingScreen> {
               fontWeight: FontWeight.w600,
             ),
             ElevatedButton.icon(
-              onPressed: _showAddWaterDialog,
+              onPressed: () => _showAddWaterDialog(),
               icon: const Icon(Icons.add),
               label: AppText.bodyMedium(text: 'Add Water'),
               style: ElevatedButton.styleFrom(
@@ -218,7 +180,7 @@ class _WaterSleepTrackingScreenState extends State<WaterSleepTrackingScreen> {
         const SizedBox(height: 16),
         
         // Water Progress Card
-        Container(
+        Obx(() => Container(
           padding: const EdgeInsets.all(20),
           decoration: BoxDecoration(
             color: AppColors.primary.withOpacity(0.1),
@@ -234,12 +196,12 @@ class _WaterSleepTrackingScreenState extends State<WaterSleepTrackingScreen> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       AppText.titleLarge(
-                        text: '${currentWaterIntake.toStringAsFixed(1)}L',
+                        text: '${controller.currentWaterIntake.value.toStringAsFixed(1)}L',
                         fontWeight: FontWeight.w700,
                         color: AppColors.primary,
                       ),
                       AppText.bodySmall(
-                        text: 'of ${dailyWaterGoal}L goal',
+                        text: 'of ${controller.dailyWaterGoal}L goal',
                         color: AppColors.textSecondary,
                       ),
                     ],
@@ -248,7 +210,7 @@ class _WaterSleepTrackingScreenState extends State<WaterSleepTrackingScreen> {
                     width: 80,
                     height: 80,
                     child: CircularProgressIndicator(
-                      value: currentWaterIntake / dailyWaterGoal,
+                      value: controller.currentWaterIntake.value / controller.dailyWaterGoal,
                       backgroundColor: AppColors.background,
                       valueColor: const AlwaysStoppedAnimation<Color>(AppColors.primary),
                       strokeWidth: 8,
@@ -258,14 +220,14 @@ class _WaterSleepTrackingScreenState extends State<WaterSleepTrackingScreen> {
               ),
               const SizedBox(height: 16),
               LinearProgressIndicator(
-                value: currentWaterIntake / dailyWaterGoal,
+                value: controller.currentWaterIntake.value / controller.dailyWaterGoal,
                 backgroundColor: AppColors.background,
                 valueColor: const AlwaysStoppedAnimation<Color>(AppColors.primary),
                 minHeight: 8,
               ),
             ],
           ),
-        ),
+        )),
         
         const SizedBox(height: 16),
         
@@ -278,27 +240,32 @@ class _WaterSleepTrackingScreenState extends State<WaterSleepTrackingScreen> {
         Wrap(
           spacing: 12,
           runSpacing: 12,
-          children: quickWaterAmounts.map((amount) => _buildQuickWaterButton(amount)).toList(),
+          children: controller.quickWaterAmounts.map((amount) => _buildQuickWaterButton(amount)).toList(),
         ),
         
         const SizedBox(height: 16),
         
         // Water Entries
-        if (waterEntries.isNotEmpty) ...[
-          AppText.bodyMedium(
-            text: 'Today\'s Water Intake',
-            fontWeight: FontWeight.w600,
-          ),
-          const SizedBox(height: 12),
-          ...waterEntries.map((entry) => _buildWaterEntryCard(entry)).toList(),
-        ],
+        Obx(() => controller.waterEntries.isNotEmpty
+          ? Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                AppText.bodyMedium(
+                  text: 'Today\'s Water Intake',
+                  fontWeight: FontWeight.w600,
+                ),
+                const SizedBox(height: 12),
+                ...controller.waterEntries.map((entry) => _buildWaterEntryCard(entry)).toList(),
+              ],
+            )
+          : const SizedBox.shrink()),
       ],
     );
   }
 
   Widget _buildQuickWaterButton(double amount) {
     return GestureDetector(
-      onTap: () => _addWaterEntry(amount),
+      onTap: () async => await controller.addWaterEntry(amount),
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
         decoration: BoxDecoration(
@@ -326,7 +293,7 @@ class _WaterSleepTrackingScreenState extends State<WaterSleepTrackingScreen> {
       ),
       child: Row(
         children: [
-          Icon(
+          const Icon(
             Icons.water_drop,
             color: AppColors.primary,
             size: 20,
@@ -348,7 +315,7 @@ class _WaterSleepTrackingScreenState extends State<WaterSleepTrackingScreen> {
             ),
           ),
           IconButton(
-            onPressed: () => _removeWaterEntry(entry),
+            onPressed: () => controller.removeWaterEntry(entry),
             icon: const Icon(Icons.delete, color: Colors.red, size: 16),
           ),
         ],
@@ -368,7 +335,7 @@ class _WaterSleepTrackingScreenState extends State<WaterSleepTrackingScreen> {
               fontWeight: FontWeight.w600,
             ),
             ElevatedButton.icon(
-              onPressed: _showAddSleepDialog,
+              onPressed: () => _showAddSleepDialog(),
               icon: const Icon(Icons.add),
               label: AppText.bodyMedium(text: 'Add Sleep'),
               style: ElevatedButton.styleFrom(
@@ -386,7 +353,7 @@ class _WaterSleepTrackingScreenState extends State<WaterSleepTrackingScreen> {
         const SizedBox(height: 16),
         
         // Sleep Progress Card
-        Container(
+        Obx(() => Container(
           padding: const EdgeInsets.all(20),
           decoration: BoxDecoration(
             color: AppColors.primary.withOpacity(0.1),
@@ -402,12 +369,12 @@ class _WaterSleepTrackingScreenState extends State<WaterSleepTrackingScreen> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       AppText.titleLarge(
-                        text: '${currentSleepHours.toStringAsFixed(1)}h',
+                        text: '${controller.currentSleepHours.value.toStringAsFixed(1)}h',
                         fontWeight: FontWeight.w700,
                         color: AppColors.primary,
                       ),
                       AppText.bodySmall(
-                        text: 'of ${dailySleepGoal}h goal',
+                        text: 'of ${controller.dailySleepGoal}h goal',
                         color: AppColors.textSecondary,
                       ),
                     ],
@@ -416,7 +383,7 @@ class _WaterSleepTrackingScreenState extends State<WaterSleepTrackingScreen> {
                     width: 80,
                     height: 80,
                     child: CircularProgressIndicator(
-                      value: currentSleepHours / dailySleepGoal,
+                      value: controller.currentSleepHours.value / controller.dailySleepGoal,
                       backgroundColor: AppColors.background,
                       valueColor: const AlwaysStoppedAnimation<Color>(AppColors.primary),
                       strokeWidth: 8,
@@ -426,26 +393,31 @@ class _WaterSleepTrackingScreenState extends State<WaterSleepTrackingScreen> {
               ),
               const SizedBox(height: 16),
               LinearProgressIndicator(
-                value: currentSleepHours / dailySleepGoal,
+                value: controller.currentSleepHours.value / controller.dailySleepGoal,
                 backgroundColor: AppColors.background,
                 valueColor: const AlwaysStoppedAnimation<Color>(AppColors.primary),
                 minHeight: 8,
               ),
             ],
           ),
-        ),
+        )),
         
         const SizedBox(height: 16),
         
         // Sleep Entry
-        if (sleepEntry != null) ...[
-          AppText.bodyMedium(
-            text: 'Last Night\'s Sleep',
-            fontWeight: FontWeight.w600,
-          ),
-          const SizedBox(height: 12),
-          _buildSleepEntryCard(sleepEntry!),
-        ],
+        Obx(() => controller.sleepEntry.value != null
+          ? Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                AppText.bodyMedium(
+                  text: 'Last Night\'s Sleep',
+                  fontWeight: FontWeight.w600,
+                ),
+                const SizedBox(height: 12),
+                _buildSleepEntryCard(controller.sleepEntry.value!),
+              ],
+            )
+          : const SizedBox.shrink()),
       ],
     );
   }
@@ -463,7 +435,7 @@ class _WaterSleepTrackingScreenState extends State<WaterSleepTrackingScreen> {
         children: [
           Row(
             children: [
-              Icon(
+              const Icon(
                 Icons.bedtime,
                 color: AppColors.primary,
                 size: 20,
@@ -474,18 +446,18 @@ class _WaterSleepTrackingScreenState extends State<WaterSleepTrackingScreen> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     AppText.bodyMedium(
-                      text: '${entry['hours']} hours of sleep',
+                      text: '${entry['sleepHours']} hours of sleep',
                       fontWeight: FontWeight.w600,
                     ),
                     AppText.bodySmall(
-                      text: 'Quality: ${entry['quality']}',
+                      text: 'Quality: ${entry['sleepQuality']}',
                       color: AppColors.textSecondary,
                     ),
                   ],
                 ),
               ),
               IconButton(
-                onPressed: () => _removeSleepEntry(),
+                onPressed: () => controller.removeSleepEntry(),
                 icon: const Icon(Icons.delete, color: Colors.red, size: 16),
               ),
             ],
@@ -494,12 +466,12 @@ class _WaterSleepTrackingScreenState extends State<WaterSleepTrackingScreen> {
           Row(
             children: [
               AppText.bodySmall(
-                text: 'Bedtime: ${entry['bedtime']}',
+                text: 'Bedtime: ${entry['bedTime']}',
                 color: AppColors.textSecondary,
               ),
               const SizedBox(width: 16),
               AppText.bodySmall(
-                text: 'Wake time: ${entry['wakeTime']}',
+                text: 'Wake time: ${entry['wakeupTime']}',
                 color: AppColors.textSecondary,
               ),
             ],
@@ -517,7 +489,7 @@ class _WaterSleepTrackingScreenState extends State<WaterSleepTrackingScreen> {
   }
 
   Widget _buildDailySummary() {
-    return Container(
+    return Obx(() => Container(
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
         color: AppColors.primary.withOpacity(0.1),
@@ -534,21 +506,21 @@ class _WaterSleepTrackingScreenState extends State<WaterSleepTrackingScreen> {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceAround,
             children: [
-              _buildSummaryItem('Water Intake', '${currentWaterIntake.toStringAsFixed(1)}L', '${(currentWaterIntake / dailyWaterGoal * 100).toInt()}%'),
-              _buildSummaryItem('Sleep Hours', '${currentSleepHours.toStringAsFixed(1)}h', '${(currentSleepHours / dailySleepGoal * 100).toInt()}%'),
+              _buildSummaryItem('Water Intake', '${controller.currentWaterIntake.value.toStringAsFixed(1)}L', '${(controller.currentWaterIntake.value / controller.dailyWaterGoal * 100).toInt()}%'),
+              _buildSummaryItem('Sleep Hours', '${controller.currentSleepHours.value.toStringAsFixed(1)}h', '${(controller.currentSleepHours.value / controller.dailySleepGoal * 100).toInt()}%'),
             ],
           ),
           const SizedBox(height: 16),
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceAround,
             children: [
-              _buildSummaryItem('Water Entries', '${waterEntries.length}', 'times'),
-              _buildSummaryItem('Sleep Quality', sleepEntry?['quality'] ?? 'N/A', 'rating'),
+              _buildSummaryItem('Water Entries', '${controller.waterEntries.length}', 'times'),
+              _buildSummaryItem('Sleep Quality', controller.sleepEntry.value?['quality'] ?? 'N/A', 'rating'),
             ],
           ),
         ],
       ),
-    );
+    ));
   }
 
   Widget _buildSummaryItem(String label, String value, String subtitle) {
@@ -574,67 +546,11 @@ class _WaterSleepTrackingScreenState extends State<WaterSleepTrackingScreen> {
     );
   }
 
-  void _selectDate(BuildContext context) async {
-    final DateTime? picked = await showDatePicker(
-      context: context,
-      initialDate: selectedDate,
-      firstDate: DateTime.now().subtract(const Duration(days: 365)),
-      lastDate: DateTime.now(),
-      builder: (context, child) {
-        return Theme(
-          data: Theme.of(context).copyWith(
-            colorScheme: ColorScheme.dark(
-              primary: AppColors.primary,
-              onPrimary: AppColors.white,
-              surface: AppColors.cardBackground,
-              onSurface: AppColors.white,
-            ),
-          ),
-          child: child!,
-        );
-      },
-    );
-    if (picked != null && picked != selectedDate) {
-      setState(() {
-        selectedDate = picked;
-      });
-    }
-  }
-
-  void _addWaterEntry(double amount) {
-    setState(() {
-      waterEntries.add({
-        'amount': amount,
-        'time': TimeOfDay.now().format(context),
-      });
-      currentWaterIntake += amount;
-    });
-  }
-
-  void _removeWaterEntry(Map<String, dynamic> entry) {
-    setState(() {
-      waterEntries.remove(entry);
-      currentWaterIntake -= entry['amount'];
-    });
-  }
-
-  void _navigateToScreen(String route) {
-    Navigator.pushNamed(context, route);
-  }
-
-  void _removeSleepEntry() {
-    setState(() {
-      sleepEntry = null;
-      currentSleepHours = 0.0;
-    });
-  }
-
   void _showAddWaterDialog() {
-    _waterAmountController.clear();
+    controller.waterAmountController.clear();
     
-    showDialog(
-      context: context,
-      builder: (context) => AlertDialog(
+    Get.dialog(
+      AlertDialog(
         backgroundColor: AppColors.cardBackground,
         title: AppText.titleLarge(
           text: 'Add Water Intake',
@@ -644,7 +560,7 @@ class _WaterSleepTrackingScreenState extends State<WaterSleepTrackingScreen> {
           mainAxisSize: MainAxisSize.min,
           children: [
             TextFormField(
-              controller: _waterAmountController,
+              controller: controller.waterAmountController,
               keyboardType: TextInputType.number,
               style: const TextStyle(color: AppColors.white),
               decoration: InputDecoration(
@@ -659,7 +575,7 @@ class _WaterSleepTrackingScreenState extends State<WaterSleepTrackingScreen> {
         ),
         actions: [
           TextButton(
-            onPressed: () => Navigator.pop(context),
+            onPressed: () => Get.back(),
             child: AppText.bodyMedium(
               text: 'Cancel',
               color: AppColors.textSecondary,
@@ -667,10 +583,10 @@ class _WaterSleepTrackingScreenState extends State<WaterSleepTrackingScreen> {
           ),
           ElevatedButton(
             onPressed: () {
-              final amount = double.tryParse(_waterAmountController.text);
+              final amount = double.tryParse(controller.waterAmountController.text);
               if (amount != null && amount > 0) {
-                _addWaterEntry(amount);
-                Navigator.pop(context);
+                controller.addWaterEntry(amount);
+                Get.back();
               }
             },
             style: ElevatedButton.styleFrom(
@@ -687,15 +603,10 @@ class _WaterSleepTrackingScreenState extends State<WaterSleepTrackingScreen> {
   }
 
   void _showAddSleepDialog() {
-    _sleepHoursController.clear();
-    _sleepQualityController.clear();
-    _bedtimeController.clear();
-    _wakeTimeController.clear();
-    _notesController.clear();
+    controller.clearWaterAndSleepForm();
 
-    showDialog(
-      context: context,
-      builder: (context) => AlertDialog(
+    Get.dialog(
+      AlertDialog(
         backgroundColor: AppColors.cardBackground,
         title: AppText.titleLarge(
           text: 'Add Sleep Data',
@@ -706,12 +617,12 @@ class _WaterSleepTrackingScreenState extends State<WaterSleepTrackingScreen> {
             mainAxisSize: MainAxisSize.min,
             children: [
               TextFormField(
-                controller: _sleepHoursController,
+                controller: controller.sleepHoursController,
                 keyboardType: TextInputType.number,
                 style: const TextStyle(color: AppColors.white),
                 decoration: InputDecoration(
                   labelText: 'Sleep Hours',
-                  labelStyle: TextStyle(color: AppColors.textSecondary),
+                  labelStyle: const TextStyle(color: AppColors.textSecondary),
                   border: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(8),
                   ),
@@ -727,7 +638,7 @@ class _WaterSleepTrackingScreenState extends State<WaterSleepTrackingScreen> {
                 ),
                 child: DropdownButtonHideUnderline(
                   child: DropdownButton<String>(
-                    value: _sleepQualityController.text.isEmpty ? null : _sleepQualityController.text,
+                    value: controller.sleepQualityController.text.isEmpty ? null : controller.sleepQualityController.text,
                     icon: const Icon(Icons.arrow_drop_down, color: AppColors.white),
                     dropdownColor: AppColors.cardBackground,
                     style: const TextStyle(color: AppColors.white),
@@ -737,9 +648,7 @@ class _WaterSleepTrackingScreenState extends State<WaterSleepTrackingScreen> {
                     ),
                     onChanged: (String? newValue) {
                       if (newValue != null) {
-                        setState(() {
-                          _sleepQualityController.text = newValue;
-                        });
+                        controller.sleepQualityController.text = newValue;
                       }
                     },
                     items: ['Poor', 'Fair', 'Good', 'Excellent']
@@ -757,7 +666,7 @@ class _WaterSleepTrackingScreenState extends State<WaterSleepTrackingScreen> {
                 children: [
                   Expanded(
                     child: TextFormField(
-                      controller: _bedtimeController,
+                      controller: controller.bedtimeController,
                       style: const TextStyle(color: AppColors.white),
                       decoration: InputDecoration(
                         labelText: 'Bedtime (e.g., 10:30 PM)',
@@ -771,7 +680,7 @@ class _WaterSleepTrackingScreenState extends State<WaterSleepTrackingScreen> {
                   const SizedBox(width: 16),
                   Expanded(
                     child: TextFormField(
-                      controller: _wakeTimeController,
+                      controller: controller.wakeTimeController,
                       style: const TextStyle(color: AppColors.white),
                       decoration: InputDecoration(
                         labelText: 'Wake Time (e.g., 6:30 AM)',
@@ -786,12 +695,12 @@ class _WaterSleepTrackingScreenState extends State<WaterSleepTrackingScreen> {
               ),
               const SizedBox(height: 16),
               TextFormField(
-                controller: _notesController,
+                controller: controller.notesController,
                 maxLines: 2,
                 style: const TextStyle(color: AppColors.white),
                 decoration: InputDecoration(
                   labelText: 'Notes (optional)',
-                  labelStyle: TextStyle(color: AppColors.textSecondary),
+                  labelStyle: const TextStyle(color: AppColors.textSecondary),
                   border: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(8),
                   ),
@@ -802,27 +711,24 @@ class _WaterSleepTrackingScreenState extends State<WaterSleepTrackingScreen> {
         ),
         actions: [
           TextButton(
-            onPressed: () => Navigator.pop(context),
+            onPressed: () => Get.back(),
             child: AppText.bodyMedium(
               text: 'Cancel',
               color: AppColors.textSecondary,
             ),
           ),
           ElevatedButton(
-            onPressed: () {
-              final hours = double.tryParse(_sleepHoursController.text);
-              if (hours != null && hours > 0 && _sleepQualityController.text.isNotEmpty) {
-                setState(() {
-                  sleepEntry = {
-                    'hours': hours,
-                    'quality': _sleepQualityController.text,
-                    'bedtime': _bedtimeController.text,
-                    'wakeTime': _wakeTimeController.text,
-                    'notes': _notesController.text,
-                  };
-                  currentSleepHours = hours;
-                });
-                Navigator.pop(context);
+            onPressed: () async {
+              final hours = double.tryParse(controller.sleepHoursController.text);
+              if (hours != null && hours > 0 && controller.sleepQualityController.text.isNotEmpty) {
+              await  controller.addSleepInput(
+                  hours: hours,
+                  quality: controller.sleepQualityController.text,
+                  bedtime: controller.bedtimeController.text,
+                  wakeTime: controller.wakeTimeController.text,
+                  notes: controller.notesController.text,
+                );
+                Get.back();
               }
             },
             style: ElevatedButton.styleFrom(

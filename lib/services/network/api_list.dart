@@ -28,3 +28,15 @@ const newChat = "chat/new-chat";
 const fetchAllChatHistory = "chat/allChats";
 const fetchChatMessages = "chat/id";
 const personalizedChat = "chat/personalized-response";
+
+
+// < ---------------------  HEALTH METRICES APIS --------------------- >
+const addDailyInputByDate = "daily-metrics/add";
+const getDailyInputByDate = "daily-metrics/daily";
+const addSleepInputByDate = "water-sleep/sleep/add";
+const addWaterInputByDate = "water-sleep/water/add";
+
+
+
+// < ---------------------  WORKOUT APIS --------------------- >
+const addWorkoutInputByDate = "workouts/add";

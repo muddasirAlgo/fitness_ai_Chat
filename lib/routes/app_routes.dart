@@ -130,7 +130,7 @@ class AppRoutes {
     ),
     GetPage(
       name: dailyInput,
-      page: () => const DailyInputScreen(),
+      page: () =>  DailyInputScreen(),
     ),
     GetPage(
       name: mealTracking,
@@ -142,7 +142,7 @@ class AppRoutes {
     ),
     GetPage(
         name: waterSleepTracking,
-        page: () => const WaterSleepTrackingScreen(),
+        page: () =>  WaterSleepTrackingScreen(),
       ),
     GetPage(
         name: activityLocation,

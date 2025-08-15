@@ -13,10 +13,10 @@ import 'dart:io';
 
 class ChatController extends GetxController {
   final messages = <chat_msg.ChatMessage>[].obs;
-  final localMessages = <chat_msg.Message>[].obs; // Store local messages with proper role info
+  final localMessages = <chat_msg.Message>[].obs; 
   final isInChat = false.obs;
   final isTyping = false.obs;
-  final isListening = false.obs; // For voice recording state
+  final isListening = false.obs; 
   final messageController = TextEditingController();
   String? currentSessionId;
   
@@ -34,13 +34,13 @@ class ChatController extends GetxController {
   void onInit() {
     super.onInit();
     getAllChats();
-    _initSpeechToText();
-    _checkPermissions();
-    _loadSessionId();
+    initSpeechToText();
+    checkPermissions();
+    loadSessionId();
     print("currentSessionId: $currentSessionId");
   }
 
-  void _loadSessionId() {
+  void loadSessionId() {
     // Load session ID from storage if available
     final storedSessionId = Api().localStorage.read('currentSessionId');
     if (storedSessionId != null) {
@@ -49,7 +49,7 @@ class ChatController extends GetxController {
     }
   }
 
-  String _getContentType(String extension) {
+  String getContentType(String extension) {
     switch (extension.toLowerCase()) {
       case 'jpg':
       case 'jpeg':
@@ -67,7 +67,7 @@ class ChatController extends GetxController {
     }
   }
 
-  Future<bool> _validateImageFile(File file, String extension) async {
+  Future<bool> validateImageFile(File file, String extension) async {
     try {
       final bytes = await file.openRead(0, 8).first;
       
@@ -109,7 +109,7 @@ class ChatController extends GetxController {
     }
   }
 
-  Future<void> _checkPermissions() async {
+  Future<void> checkPermissions() async {
     // Check microphone permission
     if (await Permission.microphone.status.isDenied) {
       print('Microphone permission not granted');
@@ -122,7 +122,7 @@ class ChatController extends GetxController {
     }
   }
 
-  Future<bool> _requestPhotoPermission() async {
+  Future<bool> requestPhotoPermission() async {
     // Try photos permission first (Android 13+)
     if (await Permission.photos.status.isGranted) {
       return true;
@@ -145,48 +145,48 @@ class ChatController extends GetxController {
     
     // If both permissions are permanently denied, show settings dialog
     if (photosStatus.isPermanentlyDenied || storageStatus.isPermanentlyDenied) {
-      _showPermissionSettingsDialog('Photo Library');
+      showPermissionSettingsDialog('Photo Library');
     }
     
     return false;
   }
 
-  void _showPermissionSettingsDialog(String permissionName) {
+  void showPermissionSettingsDialog(String permissionName) {
     Get.dialog(
       AlertDialog(
-        title: Text('Permission Required'),
+        title: const Text('Permission Required'),
         content: Text('$permissionName permission is required for this feature. Please enable it in app settings.'),
         actions: [
           TextButton(
             onPressed: () => Get.back(),
-            child: Text('Cancel'),
+            child: const Text('Cancel'),
           ),
           TextButton(
             onPressed: () {
               Get.back();
               openAppSettings();
             },
-            child: Text('Open Settings'),
+            child: const Text('Open Settings'),
           ),
         ],
       ),
     );
   }
 
-  void _showImagePromptDialog() {
+  void showImagePromptDialog() {
     final promptController = TextEditingController();
     
     Get.dialog(
       AlertDialog(
-        title: Text('Describe your image'),
+        title: const Text('Describe your image'),
         content: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Text('Please describe what you want to know about this image or what you\'d like the AI to help you with.'),
-            SizedBox(height: 16),
+            const Text('Please describe what you want to know about this image or what you\'d like the AI to help you with.'),
+            const SizedBox(height: 16),
             TextField(
               controller: promptController,
-              decoration: InputDecoration(
+              decoration: const InputDecoration(
                 hintText: 'e.g., "What exercises can I do with this equipment?" or "Analyze my workout form"',
                 border: OutlineInputBorder(),
               ),
@@ -205,19 +205,19 @@ class ChatController extends GetxController {
                 if (messages.isNotEmpty) {
                   messages.removeLast();
                 }
-                _saveLocalMessages();
+                saveLocalMessages();
                 update();
               }
               selectedImagePath.value = '';
             },
-            child: Text('Cancel'),
+            child: const Text('Cancel'),
           ),
           TextButton(
             onPressed: () {
               final prompt = promptController.text.trim();
               if (prompt.isNotEmpty && selectedImagePath.value.isNotEmpty) {
                 Get.back();
-                _sendImageWithPrompt(selectedImagePath.value, prompt);
+                sendImageWithPrompt(selectedImagePath.value, prompt);
               } else {
                 Get.snackbar(
                   'Error',
@@ -226,14 +226,14 @@ class ChatController extends GetxController {
                 );
               }
             },
-            child: Text('Send'),
+            child: const Text('Send'),
           ),
         ],
       ),
     );
   }
 
-  Future<void> _sendImageWithPrompt(String imagePath, String prompt) async {
+  Future<void> sendImageWithPrompt(String imagePath, String prompt) async {
     print('_sendImageWithPrompt called with imagePath: $imagePath, prompt: $prompt');
     
     // Update the image message with the prompt
@@ -241,7 +241,7 @@ class ChatController extends GetxController {
       final lastMessage = localMessages.last;
       if (lastMessage.messageType == 'image') {
         lastMessage.content = prompt;
-        _saveLocalMessages();
+        saveLocalMessages();
         update();
         print('Updated image message with prompt');
       }
@@ -254,7 +254,7 @@ class ChatController extends GetxController {
     try {
       print('Calling _sendImageToPersonalizedChat');
       // Upload image and send to personalized chat API with prompt
-      await _sendImageToPersonalizedChat(imagePath, prompt);
+      await sendImageToPersonalizedChat(imagePath, prompt);
       print('_sendImageToPersonalizedChat completed successfully');
     } catch (e) {
       print('Error sending image with prompt: $e');
@@ -271,7 +271,7 @@ class ChatController extends GetxController {
     }
   }
 
-  Future<void> _initSpeechToText() async {
+  Future<void> initSpeechToText() async {
     _speechEnabled = await _speechToText.initialize(
       onError: (error) {
         print('Speech recognition error: $error');
@@ -294,20 +294,20 @@ class ChatController extends GetxController {
     chatMessages = null; // Clear any existing chat messages
     
     // Clear any stored local messages for this session
-    _clearStoredLocalMessages();
+    clearStoredLocalMessages();
     
     // Call newChat API
-    await _createNewChat();
+    await createNewChat();
   }
 
-  void _clearStoredLocalMessages() {
+  void clearStoredLocalMessages() {
     // Clear stored local messages for the current session
     if (currentSessionId != null) {
       Api().localStorage.remove('localMessages_$currentSessionId');
     }
   }
 
-  void _saveLocalMessages() {
+  void saveLocalMessages() {
     // Save local messages to persistent storage
     if (currentSessionId != null && localMessages.isNotEmpty) {
       final messagesData = localMessages.map((msg) => {
@@ -322,7 +322,7 @@ class ChatController extends GetxController {
     }
   }
 
-  void _loadLocalMessages() {
+  void loadLocalMessages() {
     // Load local messages from persistent storage
     if (currentSessionId != null) {
       final messagesData = Api().localStorage.read('localMessages_$currentSessionId') as List?;
@@ -342,7 +342,7 @@ class ChatController extends GetxController {
     }
   }
 
-  Future<void> _createNewChat() async {
+  Future<void> createNewChat() async {
     try {
       // Make API call to create new chat
       final response = await Api().post(
@@ -379,26 +379,26 @@ class ChatController extends GetxController {
     // Check if there's a selected image waiting for a prompt
     if (selectedImagePath.value.isNotEmpty) {
       // Send image with the text prompt
-      await _sendImageWithPrompt(selectedImagePath.value, message);
+      await sendImageWithPrompt(selectedImagePath.value, message);
       messageController.clear();
       return;
     }
     
     // Add user message to local list immediately
-    _addLocalMessage(message);
+    addLocalMessage(message);
     messageController.clear();
     
     // Show typing indicator
     isTyping.value = true;
     
     // Send message to personalized chat API
-    await _sendToPersonalizedChat(message);
+    await sendToPersonalizedChat(message);
     
     // Hide typing indicator
     isTyping.value = false;
   }
 
-  Future<void> _sendToPersonalizedChat(String userMessage) async {
+  Future<void> sendToPersonalizedChat(String userMessage) async {
     try {
       // Check if session ID is available
       if (currentSessionId == null || currentSessionId!.isEmpty) {
@@ -429,7 +429,7 @@ class ChatController extends GetxController {
       if (response.statusCode == 200) {
         final data = response.data;
         if (data['response'] != null) {
-          _addAIResponse(data['response']);
+          addAIResponse(data['response']);
         }
       } else {
         print('Error sending message: ${response.statusCode}');
@@ -440,7 +440,7 @@ class ChatController extends GetxController {
     }
   }
 
-  void _addAIResponse(String aiResponse) {
+  void addAIResponse(String aiResponse) {
     // Add AI response to local messages list for immediate display
     final aiMessage = chat_msg.ChatMessage(
       message: aiResponse,
@@ -473,12 +473,12 @@ class ChatController extends GetxController {
     }
     
     // Save local messages to persistent storage
-    _saveLocalMessages();
+    saveLocalMessages();
     
     update(); // Update UI
   }
 
-  void _addLocalMessage(String message) {
+  void addLocalMessage(String message) {
     final chatMessage = chat_msg.ChatMessage(
       message: message,
     );
@@ -495,7 +495,7 @@ class ChatController extends GetxController {
     localMessages.add(localUserMessage);
     
     // Save local messages to persistent storage
-    _saveLocalMessages();
+    saveLocalMessages();
     
     update(); // Update UI to show user message immediately
   }
@@ -520,7 +520,7 @@ class ChatController extends GetxController {
       if (status != PermissionStatus.granted) {
         print('Microphone permission denied');
         if (status.isPermanentlyDenied) {
-          _showPermissionSettingsDialog('Microphone');
+          showPermissionSettingsDialog('Microphone');
         } else {
           Get.snackbar(
             'Permission Required',
@@ -575,7 +575,7 @@ class ChatController extends GetxController {
   Future<void> pickImageFromGallery() async {
     try {
       // Request photo library permission
-      final hasPermission = await _requestPhotoPermission();
+      final hasPermission = await requestPhotoPermission();
       
       if (!hasPermission) {
         print('Photo library permission denied');
@@ -595,7 +595,7 @@ class ChatController extends GetxController {
       );
 
       if (image != null) {
-        await _sendImageMessage(image.path);
+        await sendImageMessage(image.path);
       }
     } catch (e) {
       print('Error picking image: $e');
@@ -607,7 +607,7 @@ class ChatController extends GetxController {
     }
   }
 
-  Future<void> _sendImageMessage(String imagePath) async {
+  Future<void> sendImageMessage(String imagePath) async {
     // Add image message to local list immediately for UI feedback
     final imageMessage = chat_msg.Message(
       role: 'user',
@@ -625,7 +625,7 @@ class ChatController extends GetxController {
     messages.add(chatMessage);
     
     // Save local messages to persistent storage
-    _saveLocalMessages();
+    saveLocalMessages();
     
     update(); // Update UI to show image message immediately
     
@@ -633,10 +633,10 @@ class ChatController extends GetxController {
     selectedImagePath.value = imagePath;
     
     // Show prompt to user for the image
-    _showImagePromptDialog();
+    showImagePromptDialog();
   }
 
-  Future<void> _sendImageToPersonalizedChat(String imagePath, [String? prompt]) async {
+  Future<void> sendImageToPersonalizedChat(String imagePath, [String? prompt]) async {
     try {
       print('Sending image to API with prompt: $prompt');
       print('Image path: $imagePath');
@@ -667,7 +667,7 @@ class ChatController extends GetxController {
       
       // Get file extension from the original image path
       final fileExtension = imagePath.split('.').last.toLowerCase();
-      final contentType = _getContentType(fileExtension);
+      final contentType = getContentType(fileExtension);
       final timestamp = DateTime.now().millisecondsSinceEpoch;
       
       // Validate file extension
@@ -686,7 +686,7 @@ class ChatController extends GetxController {
       print('File size: ${await file.length()} bytes');
       
       // Validate that the file is actually an image by checking file signature
-      final isValidImage = await _validateImageFile(file, fileExtension);
+      final isValidImage = await validateImageFile(file, fileExtension);
       if (!isValidImage) {
         print('Error: File is not a valid image');
         Get.snackbar(
@@ -727,10 +727,8 @@ class ChatController extends GetxController {
         final data = response.data;
         if (data['response'] != null) {
           // Add AI response for the image
-          _addAIResponse(data['response']);
+          addAIResponse(data['response']);
           
-          // Update the image message with the server response
-          // Find the last image message and update it with server data
           if (localMessages.isNotEmpty) {
             final lastMessage = localMessages.last;
             if (lastMessage.messageType == 'image') {
@@ -787,7 +785,7 @@ class ChatController extends GetxController {
     currentSessionId = chatId;
     
     // Load local messages for this chat session
-    _loadLocalMessages();
+    loadLocalMessages();
     
     final response = await Api().get(url: "$fetchChatMessages/$chatId");
     if (response.statusCode == 200) {

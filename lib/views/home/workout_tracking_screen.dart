@@ -1,80 +1,16 @@
 import 'package:flutter/material.dart';
+import 'package:get/get.dart';
 import '../../components/app_text.dart';
 import '../../theme/app_colors.dart';
+import '../../controllers/health_metrics/health_metrics_controller.dart';
 
-class WorkoutTrackingScreen extends StatefulWidget {
+class WorkoutTrackingScreen extends StatelessWidget {
   const WorkoutTrackingScreen({super.key});
 
   @override
-  State<WorkoutTrackingScreen> createState() => _WorkoutTrackingScreenState();
-}
-
-class _WorkoutTrackingScreenState extends State<WorkoutTrackingScreen> {
-  final _formKey = GlobalKey<FormState>();
-  
-  // Form controllers
-  final TextEditingController _workoutNameController = TextEditingController();
-  final TextEditingController _durationController = TextEditingController();
-  final TextEditingController _caloriesController = TextEditingController();
-  final TextEditingController _notesController = TextEditingController();
-  
-  // Exercise tracking
-  String selectedWorkoutType = 'Strength Training';
-  String selectedIntensity = 'Moderate';
-  DateTime selectedDate = DateTime.now();
-  List<Map<String, dynamic>> workouts = [];
-  
-  // Exercise sets
-  List<Map<String, dynamic>> exercises = [];
-  
-  // Quick workout templates
-  List<Map<String, dynamic>> workoutTemplates = [
-    {
-      'name': 'Full Body Strength',
-      'type': 'Strength Training',
-      'duration': '60 minutes',
-      'exercises': [
-        {'name': 'Squats', 'sets': 3, 'reps': 12, 'weight': 0},
-        {'name': 'Push-ups', 'sets': 3, 'reps': 15, 'weight': 0},
-        {'name': 'Deadlifts', 'sets': 3, 'reps': 10, 'weight': 0},
-        {'name': 'Pull-ups', 'sets': 3, 'reps': 8, 'weight': 0},
-      ]
-    },
-    {
-      'name': 'Cardio HIIT',
-      'type': 'Cardio',
-      'duration': '30 minutes',
-      'exercises': [
-        {'name': 'Burpees', 'sets': 5, 'reps': 10, 'weight': 0},
-        {'name': 'Mountain Climbers', 'sets': 5, 'reps': 20, 'weight': 0},
-        {'name': 'Jump Squats', 'sets': 5, 'reps': 15, 'weight': 0},
-        {'name': 'High Knees', 'sets': 5, 'reps': 30, 'weight': 0},
-      ]
-    },
-    {
-      'name': 'Upper Body Focus',
-      'type': 'Strength Training',
-      'duration': '45 minutes',
-      'exercises': [
-        {'name': 'Bench Press', 'sets': 4, 'reps': 8, 'weight': 0},
-        {'name': 'Overhead Press', 'sets': 3, 'reps': 10, 'weight': 0},
-        {'name': 'Rows', 'sets': 3, 'reps': 12, 'weight': 0},
-        {'name': 'Bicep Curls', 'sets': 3, 'reps': 15, 'weight': 0},
-      ]
-    },
-  ];
-
-  @override
-  void dispose() {
-    _workoutNameController.dispose();
-    _durationController.dispose();
-    _caloriesController.dispose();
-    _notesController.dispose();
-    super.dispose();
-  }
-
-  @override
   Widget build(BuildContext context) {
+    final controller = Get.put(HealthMetricsController());
+    
     return Scaffold(
       backgroundColor: AppColors.background,
       appBar: AppBar(
@@ -92,11 +28,11 @@ class _WorkoutTrackingScreenState extends State<WorkoutTrackingScreen> {
         actions: [
           IconButton(
             icon: const Icon(Icons.calendar_today, color: AppColors.white),
-            onPressed: () => _selectDate(context),
+            onPressed: () => controller.selectDate(context),
           ),
           PopupMenuButton<String>(
             icon: const Icon(Icons.more_vert, color: AppColors.white),
-            onSelected: (value) => _navigateToScreen(value),
+            onSelected: (value) => controller.navigateToScreen(value),
             itemBuilder: (context) => [
               const PopupMenuItem(
                 value: '/daily-input',
@@ -156,7 +92,7 @@ class _WorkoutTrackingScreenState extends State<WorkoutTrackingScreen> {
         child: Column(
           children: [
             // Date Display
-            _buildDateDisplay(),
+            _buildDateDisplay(controller),
             
             Expanded(
               child: Container(
@@ -172,22 +108,22 @@ class _WorkoutTrackingScreenState extends State<WorkoutTrackingScreen> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       // Quick Workout Templates
-                      _buildWorkoutTemplates(),
+                      _buildWorkoutTemplates(controller),
                       
                       const SizedBox(height: 24),
                       
                       // Add Custom Workout
-                      _buildAddCustomWorkout(),
+                      _buildAddCustomWorkout(controller),
                       
                       const SizedBox(height: 24),
                       
                       // Today's Workouts
-                      _buildTodaysWorkouts(),
+                      _buildTodaysWorkouts(controller),
                       
                       const SizedBox(height: 24),
                       
                       // Workout Summary
-                      _buildWorkoutSummary(),
+                      _buildWorkoutSummary(controller),
                       
                       const SizedBox(height: 20),
                     ],
@@ -201,25 +137,25 @@ class _WorkoutTrackingScreenState extends State<WorkoutTrackingScreen> {
     );
   }
 
-  Widget _buildDateDisplay() {
-    return Container(
+  Widget _buildDateDisplay(HealthMetricsController controller) {
+    return Obx(() => Container(
       padding: const EdgeInsets.all(16),
       child: Row(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          Icon(Icons.calendar_today, color: AppColors.white, size: 20),
+          const Icon(Icons.calendar_today, color: AppColors.white, size: 20),
           const SizedBox(width: 8),
           AppText.titleLarge(
-            text: '${selectedDate.day}/${selectedDate.month}/${selectedDate.year}',
+            text: '${controller.selectedDate.value.day}/${controller.selectedDate.value.month}/${controller.selectedDate.value.year}',
             color: AppColors.white,
             fontWeight: FontWeight.w600,
           ),
         ],
       ),
-    );
+    ));
   }
 
-  Widget _buildWorkoutTemplates() {
+  Widget _buildWorkoutTemplates(HealthMetricsController controller) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -237,17 +173,15 @@ class _WorkoutTrackingScreenState extends State<WorkoutTrackingScreen> {
             borderRadius: BorderRadius.circular(20),
             border: Border.all(color: AppColors.primary.withOpacity(0.3)),
           ),
-          child: DropdownButtonHideUnderline(
+          child: Obx(() => DropdownButtonHideUnderline(
             child: DropdownButton<String>(
-              value: selectedWorkoutType,
+              value: controller.selectedWorkoutType.value,
               icon: const Icon(Icons.arrow_drop_down, color: AppColors.white),
               dropdownColor: AppColors.cardBackground,
               style: const TextStyle(color: AppColors.white),
               onChanged: (String? newValue) {
                 if (newValue != null) {
-                  setState(() {
-                    selectedWorkoutType = newValue;
-                  });
+                  controller.setWorkoutType(newValue);
                 }
               },
               items: ['Strength Training', 'Cardio', 'Flexibility', 'HIIT', 'Yoga', 'Pilates']
@@ -258,21 +192,21 @@ class _WorkoutTrackingScreenState extends State<WorkoutTrackingScreen> {
                 );
               }).toList(),
             ),
-          ),
+          )),
         ),
         
         const SizedBox(height: 16),
         
         // Template Cards
-        ...workoutTemplates
-            .where((template) => template['type'] == selectedWorkoutType)
-            .map((template) => _buildWorkoutTemplateCard(template))
+        ...controller.workoutTemplates
+            .where((template) => template['type'] == controller.selectedWorkoutType.value)
+            .map((template) => _buildWorkoutTemplateCard(template, controller))
             .toList(),
       ],
     );
   }
 
-  Widget _buildWorkoutTemplateCard(Map<String, dynamic> template) {
+  Widget _buildWorkoutTemplateCard(Map<String, dynamic> template, HealthMetricsController controller) {
     return Container(
       margin: const EdgeInsets.only(bottom: 12),
       padding: const EdgeInsets.all(16),
@@ -287,7 +221,7 @@ class _WorkoutTrackingScreenState extends State<WorkoutTrackingScreen> {
           Row(
             children: [
               Icon(
-                _getWorkoutIcon(template['type']),
+                controller.getWorkoutIcon(template['type']),
                 color: AppColors.primary,
                 size: 24,
               ),
@@ -308,7 +242,7 @@ class _WorkoutTrackingScreenState extends State<WorkoutTrackingScreen> {
                 ),
               ),
               ElevatedButton(
-                onPressed: () => _addWorkoutTemplate(template),
+                onPressed: () => controller.addWorkoutTemplate(template),
                 style: ElevatedButton.styleFrom(
                   backgroundColor: AppColors.primary,
                   foregroundColor: AppColors.white,
@@ -318,6 +252,7 @@ class _WorkoutTrackingScreenState extends State<WorkoutTrackingScreen> {
                   ),
                 ),
                 child: AppText.bodySmall(
+                  color: AppColors.white,
                   text: 'Use Template',
                   fontWeight: FontWeight.w600,
                 ),
@@ -347,7 +282,7 @@ class _WorkoutTrackingScreenState extends State<WorkoutTrackingScreen> {
     );
   }
 
-  Widget _buildAddCustomWorkout() {
+  Widget _buildAddCustomWorkout(HealthMetricsController controller) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -359,7 +294,7 @@ class _WorkoutTrackingScreenState extends State<WorkoutTrackingScreen> {
               fontWeight: FontWeight.w600,
             ),
             ElevatedButton.icon(
-              onPressed: _showCustomWorkoutDialog,
+              onPressed: () => _showCustomWorkoutDialog(controller),
               icon: const Icon(Icons.add),
               label: AppText.bodyMedium(text: 'Add Workout'),
               style: ElevatedButton.styleFrom(
@@ -377,7 +312,7 @@ class _WorkoutTrackingScreenState extends State<WorkoutTrackingScreen> {
     );
   }
 
-  Widget _buildTodaysWorkouts() {
+  Widget _buildTodaysWorkouts(HealthMetricsController controller) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -387,8 +322,8 @@ class _WorkoutTrackingScreenState extends State<WorkoutTrackingScreen> {
         ),
         const SizedBox(height: 16),
         
-        if (workouts.isEmpty)
-          Container(
+        Obx(() => controller.workouts.isEmpty
+          ? Container(
             padding: const EdgeInsets.all(20),
             decoration: BoxDecoration(
               color: AppColors.background,
@@ -402,13 +337,15 @@ class _WorkoutTrackingScreenState extends State<WorkoutTrackingScreen> {
               ),
             ),
           )
-        else
-          ...workouts.map((workout) => _buildWorkoutCard(workout)).toList(),
+          : Column(
+            children: controller.workouts.map((workout) => _buildWorkoutCard(workout, controller)).toList(),
+          ),
+        ),
       ],
     );
   }
 
-  Widget _buildWorkoutCard(Map<String, dynamic> workout) {
+  Widget _buildWorkoutCard(Map<String, dynamic> workout, HealthMetricsController controller) {
     return Container(
       margin: const EdgeInsets.only(bottom: 12),
       padding: const EdgeInsets.all(16),
@@ -429,7 +366,7 @@ class _WorkoutTrackingScreenState extends State<WorkoutTrackingScreen> {
                   borderRadius: BorderRadius.circular(8),
                 ),
                 child: Icon(
-                  _getWorkoutIcon(workout['type']),
+                  controller.getWorkoutIcon(workout['type']),
                   color: AppColors.primary,
                   size: 20,
                 ),
@@ -451,7 +388,7 @@ class _WorkoutTrackingScreenState extends State<WorkoutTrackingScreen> {
                 ),
               ),
               IconButton(
-                onPressed: () => _removeWorkout(workout),
+                onPressed: () => controller.removeWorkout(workout),
                 icon: const Icon(Icons.delete, color: Colors.red),
               ),
             ],
@@ -493,43 +430,45 @@ class _WorkoutTrackingScreenState extends State<WorkoutTrackingScreen> {
     );
   }
 
-  Widget _buildWorkoutSummary() {
-    if (workouts.isEmpty) return const SizedBox.shrink();
-    
-    int totalWorkouts = workouts.length;
-    int totalDuration = 0;
-    int totalCalories = 0;
-    
-    for (var workout in workouts) {
-      totalDuration += _parseDuration(workout['duration']);
-      totalCalories += (workout['calories'] as int?) ?? 0;
-    }
-    
-    return Container(
-      padding: const EdgeInsets.all(20),
-      decoration: BoxDecoration(
-        color: AppColors.primary.withOpacity(0.1),
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AppColors.primary.withOpacity(0.3)),
-      ),
-      child: Column(
-        children: [
-          AppText.titleLarge(
-            text: 'Daily Workout Summary',
-            fontWeight: FontWeight.w600,
-          ),
-          const SizedBox(height: 16),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceAround,
-            children: [
-              _buildSummaryItem('Workouts', '$totalWorkouts', 'sessions'),
-              _buildSummaryItem('Duration', '${totalDuration}min', 'total'),
-              _buildSummaryItem('Calories', '$totalCalories', 'burned'),
-            ],
-          ),
-        ],
-      ),
-    );
+  Widget _buildWorkoutSummary(HealthMetricsController controller) {
+    return Obx(() {
+      if (controller.workouts.isEmpty) return const SizedBox.shrink();
+      
+      int totalWorkouts = controller.workouts.length;
+      int totalDuration = 0;
+      int totalCalories = 0;
+      
+      for (var workout in controller.workouts) {
+        totalDuration += controller.parseDuration(workout['duration']);
+        totalCalories += (workout['calories'] as int?) ?? 0;
+      }
+      
+      return Container(
+        padding: const EdgeInsets.all(20),
+        decoration: BoxDecoration(
+          color: AppColors.primary.withOpacity(0.1),
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(color: AppColors.primary.withOpacity(0.3)),
+        ),
+        child: Column(
+          children: [
+            AppText.titleLarge(
+              text: 'Daily Workout Summary',
+              fontWeight: FontWeight.w600,
+            ),
+            const SizedBox(height: 16),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceAround,
+              children: [
+                _buildSummaryItem('Workouts', '$totalWorkouts', 'sessions'),
+                _buildSummaryItem('Duration', '${totalDuration}min', 'total'),
+                _buildSummaryItem('Calories', '$totalCalories', 'burned'),
+              ],
+            ),
+          ],
+        ),
+      );
+    });
   }
 
   Widget _buildSummaryItem(String label, String value, String unit) {
@@ -555,74 +494,11 @@ class _WorkoutTrackingScreenState extends State<WorkoutTrackingScreen> {
     );
   }
 
-  IconData _getWorkoutIcon(String type) {
-    switch (type.toLowerCase()) {
-      case 'strength training': return Icons.fitness_center;
-      case 'cardio': return Icons.directions_run;
-      case 'flexibility': return Icons.self_improvement;
-      case 'hiit': return Icons.speed;
-      case 'yoga': return Icons.self_improvement;
-      case 'pilates': return Icons.accessibility_new;
-      default: return Icons.fitness_center;
-    }
-  }
+  void _showCustomWorkoutDialog(HealthMetricsController controller) {
+    controller.clearWorkoutForm();
 
-  int _parseDuration(String duration) {
-    // Parse "60 minutes" to 60
-    final match = RegExp(r'(\d+)').firstMatch(duration);
-    return match != null ? int.parse(match.group(1)!) : 0;
-  }
-
-  void _selectDate(BuildContext context) async {
-    final DateTime? picked = await showDatePicker(
-      context: context,
-      initialDate: selectedDate,
-      firstDate: DateTime.now().subtract(const Duration(days: 365)),
-      lastDate: DateTime.now(),
-      builder: (context, child) {
-        return Theme(
-          data: Theme.of(context).copyWith(
-            colorScheme: ColorScheme.dark(
-              primary: AppColors.primary,
-              onPrimary: AppColors.white,
-              surface: AppColors.cardBackground,
-              onSurface: AppColors.white,
-            ),
-          ),
-          child: child!,
-        );
-      },
-    );
-    if (picked != null && picked != selectedDate) {
-      setState(() {
-        selectedDate = picked;
-      });
-    }
-  }
-
-  void _addWorkoutTemplate(Map<String, dynamic> template) {
-    setState(() {
-      workouts.add({
-        'name': template['name'],
-        'type': template['type'],
-        'duration': template['duration'],
-        'intensity': 'Moderate',
-        'calories': _estimateCalories(template['duration'], 'Moderate'),
-        'exercises': List.from(template['exercises']),
-      });
-    });
-  }
-
-  void _showCustomWorkoutDialog() {
-    _workoutNameController.clear();
-    _durationController.clear();
-    _caloriesController.clear();
-    _notesController.clear();
-    exercises.clear();
-
-    showDialog(
-      context: context,
-      builder: (context) => AlertDialog(
+    Get.dialog(
+      AlertDialog(
         backgroundColor: AppColors.cardBackground,
         title: AppText.titleLarge(
           text: 'Add Custom Workout',
@@ -633,11 +509,11 @@ class _WorkoutTrackingScreenState extends State<WorkoutTrackingScreen> {
             mainAxisSize: MainAxisSize.min,
             children: [
               TextFormField(
-                controller: _workoutNameController,
+                controller: controller.workoutNameController,
                 style: const TextStyle(color: AppColors.white),
                 decoration: InputDecoration(
                   labelText: 'Workout Name',
-                  labelStyle: TextStyle(color: AppColors.textSecondary),
+                  labelStyle: const TextStyle(color: AppColors.textSecondary),
                   border: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(8),
                   ),
@@ -648,12 +524,12 @@ class _WorkoutTrackingScreenState extends State<WorkoutTrackingScreen> {
                 children: [
                   Expanded(
                     child: TextFormField(
-                      controller: _durationController,
+                      controller: controller.durationController,
                       keyboardType: TextInputType.number,
                       style: const TextStyle(color: AppColors.white),
                       decoration: InputDecoration(
                         labelText: 'Duration (minutes)',
-                        labelStyle: TextStyle(color: AppColors.textSecondary),
+                        labelStyle: const TextStyle(color: AppColors.textSecondary),
                         border: OutlineInputBorder(
                           borderRadius: BorderRadius.circular(8),
                         ),
@@ -663,12 +539,12 @@ class _WorkoutTrackingScreenState extends State<WorkoutTrackingScreen> {
                   const SizedBox(width: 16),
                   Expanded(
                     child: TextFormField(
-                      controller: _caloriesController,
+                      controller: controller.workoutCaloriesController,
                       keyboardType: TextInputType.number,
                       style: const TextStyle(color: AppColors.white),
                       decoration: InputDecoration(
                         labelText: 'Calories Burned',
-                        labelStyle: TextStyle(color: AppColors.textSecondary),
+                        labelStyle: const TextStyle(color: AppColors.textSecondary),
                         border: OutlineInputBorder(
                           borderRadius: BorderRadius.circular(8),
                         ),
@@ -685,17 +561,15 @@ class _WorkoutTrackingScreenState extends State<WorkoutTrackingScreen> {
                   borderRadius: BorderRadius.circular(8),
                   border: Border.all(color: AppColors.primary.withOpacity(0.3)),
                 ),
-                child: DropdownButtonHideUnderline(
+                child: Obx(() => DropdownButtonHideUnderline(
                   child: DropdownButton<String>(
-                    value: selectedIntensity,
+                    value: controller.selectedWorkoutIntensity.value,
                     icon: const Icon(Icons.arrow_drop_down, color: AppColors.white),
                     dropdownColor: AppColors.cardBackground,
                     style: const TextStyle(color: AppColors.white),
                     onChanged: (String? newValue) {
                       if (newValue != null) {
-                        setState(() {
-                          selectedIntensity = newValue;
-                        });
+                        controller.setWorkoutIntensity(newValue);
                       }
                     },
                     items: ['Low', 'Moderate', 'High', 'Very High']
@@ -706,7 +580,7 @@ class _WorkoutTrackingScreenState extends State<WorkoutTrackingScreen> {
                       );
                     }).toList(),
                   ),
-                ),
+                )),
               ),
               const SizedBox(height: 16),
               Row(
@@ -717,9 +591,9 @@ class _WorkoutTrackingScreenState extends State<WorkoutTrackingScreen> {
                     fontWeight: FontWeight.w600,
                   ),
                   ElevatedButton.icon(
-                    onPressed: _showAddExerciseDialog,
+                    onPressed: () => _showAddExerciseDialog(controller),
                     icon: const Icon(Icons.add, size: 16),
-                    label: AppText.bodySmall(text: 'Add Exercise'),
+                    label: AppText.bodySmall(text: 'Add Exercise', color: AppColors.white),
                     style: ElevatedButton.styleFrom(
                       backgroundColor: AppColors.primary,
                       foregroundColor: AppColors.white,
@@ -731,16 +605,21 @@ class _WorkoutTrackingScreenState extends State<WorkoutTrackingScreen> {
                   ),
                 ],
               ),
-              if (exercises.isNotEmpty) ...[
-                const SizedBox(height: 12),
-                ...exercises.map((exercise) => _buildExerciseItemInDialog(exercise)).toList(),
-              ],
+              Obx(() {
+                if (controller.workoutExercises.isEmpty) return const SizedBox.shrink();
+                return Column(
+                  children: [
+                    const SizedBox(height: 12),
+                    ...controller.workoutExercises.map((exercise) => _buildExerciseItemInDialog(exercise, controller)).toList(),
+                  ],
+                );
+              }),
             ],
           ),
         ),
         actions: [
           TextButton(
-            onPressed: () => Navigator.pop(context),
+            onPressed: () => Get.back(),
             child: AppText.bodyMedium(
               text: 'Cancel',
               color: AppColors.textSecondary,
@@ -748,21 +627,8 @@ class _WorkoutTrackingScreenState extends State<WorkoutTrackingScreen> {
           ),
           ElevatedButton(
             onPressed: () {
-              if (_workoutNameController.text.isNotEmpty && _durationController.text.isNotEmpty) {
-                setState(() {
-                  workouts.add({
-                    'name': _workoutNameController.text,
-                    'type': selectedWorkoutType,
-                    'duration': '${_durationController.text} minutes',
-                    'intensity': selectedIntensity,
-                    'calories': int.tryParse(_caloriesController.text) ?? 
-                        _estimateCalories('${_durationController.text} minutes', selectedIntensity),
-                    'exercises': List.from(exercises),
-                    'notes': _notesController.text,
-                  });
-                });
-                Navigator.pop(context);
-              }
+              controller.addCustomWorkout();
+              Get.back();
             },
             style: ElevatedButton.styleFrom(
               backgroundColor: AppColors.primary,
@@ -777,7 +643,7 @@ class _WorkoutTrackingScreenState extends State<WorkoutTrackingScreen> {
     );
   }
 
-  Widget _buildExerciseItemInDialog(Map<String, dynamic> exercise) {
+  Widget _buildExerciseItemInDialog(Map<String, dynamic> exercise, HealthMetricsController controller) {
     return Container(
       margin: const EdgeInsets.only(bottom: 8),
       padding: const EdgeInsets.all(8),
@@ -793,7 +659,7 @@ class _WorkoutTrackingScreenState extends State<WorkoutTrackingScreen> {
             ),
           ),
           IconButton(
-            onPressed: () => setState(() => exercises.remove(exercise)),
+            onPressed: () => controller.removeExercise(exercise),
             icon: const Icon(Icons.delete, color: Colors.red, size: 16),
           ),
         ],
@@ -801,15 +667,10 @@ class _WorkoutTrackingScreenState extends State<WorkoutTrackingScreen> {
     );
   }
 
-  void _showAddExerciseDialog() {
-    final nameController = TextEditingController();
-    final setsController = TextEditingController(text: '3');
-    final repsController = TextEditingController(text: '10');
-    final weightController = TextEditingController(text: '0');
+  void _showAddExerciseDialog(HealthMetricsController controller) {
 
-    showDialog(
-      context: context,
-      builder: (context) => AlertDialog(
+    Get.dialog(
+      AlertDialog(
         backgroundColor: AppColors.cardBackground,
         title: AppText.titleMedium(
           text: 'Add Exercise',
@@ -819,11 +680,11 @@ class _WorkoutTrackingScreenState extends State<WorkoutTrackingScreen> {
           mainAxisSize: MainAxisSize.min,
           children: [
             TextFormField(
-              controller: nameController,
+              controller: controller.exerciseNameController,
               style: const TextStyle(color: AppColors.white),
               decoration: InputDecoration(
                 labelText: 'Exercise Name',
-                labelStyle: TextStyle(color: AppColors.textSecondary),
+                labelStyle: const TextStyle(color: AppColors.textSecondary),
                 border: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(8),
                 ),
@@ -834,12 +695,12 @@ class _WorkoutTrackingScreenState extends State<WorkoutTrackingScreen> {
               children: [
                 Expanded(
                   child: TextFormField(
-                    controller: setsController,
+                    controller: controller.exerciseSetsController,
                     keyboardType: TextInputType.number,
                     style: const TextStyle(color: AppColors.white),
                     decoration: InputDecoration(
                       labelText: 'Sets',
-                      labelStyle: TextStyle(color: AppColors.textSecondary),
+                      labelStyle: const TextStyle(color: AppColors.textSecondary),
                       border: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(8),
                       ),
@@ -849,12 +710,12 @@ class _WorkoutTrackingScreenState extends State<WorkoutTrackingScreen> {
                 const SizedBox(width: 16),
                 Expanded(
                   child: TextFormField(
-                    controller: repsController,
+                    controller: controller.exerciseRepsController,
                     keyboardType: TextInputType.number,
                     style: const TextStyle(color: AppColors.white),
                     decoration: InputDecoration(
                       labelText: 'Reps',
-                      labelStyle: TextStyle(color: AppColors.textSecondary),
+                      labelStyle: const TextStyle(color: AppColors.textSecondary),
                       border: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(8),
                       ),
@@ -865,12 +726,12 @@ class _WorkoutTrackingScreenState extends State<WorkoutTrackingScreen> {
             ),
             const SizedBox(height: 16),
             TextFormField(
-              controller: weightController,
+              controller: controller.exerciseWeightController,
               keyboardType: TextInputType.number,
               style: const TextStyle(color: AppColors.white),
               decoration: InputDecoration(
                 labelText: 'Weight (kg)',
-                labelStyle: TextStyle(color: AppColors.textSecondary),
+                labelStyle: const TextStyle(color: AppColors.textSecondary),
                 border: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(8),
                 ),
@@ -880,7 +741,7 @@ class _WorkoutTrackingScreenState extends State<WorkoutTrackingScreen> {
         ),
         actions: [
           TextButton(
-            onPressed: () => Navigator.pop(context),
+            onPressed: () => Get.back(),
             child: AppText.bodyMedium(
               text: 'Cancel',
               color: AppColors.textSecondary,
@@ -888,16 +749,14 @@ class _WorkoutTrackingScreenState extends State<WorkoutTrackingScreen> {
           ),
           ElevatedButton(
             onPressed: () {
-              if (nameController.text.isNotEmpty) {
-                setState(() {
-                  exercises.add({
-                    'name': nameController.text,
-                    'sets': int.tryParse(setsController.text) ?? 3,
-                    'reps': int.tryParse(repsController.text) ?? 10,
-                    'weight': double.tryParse(weightController.text) ?? 0,
-                  });
-                });
-                Navigator.pop(context);
+              if (controller.exerciseNameController.text.isNotEmpty) {
+                controller.addExercise(
+                  controller.exerciseNameController.text,
+                  int.tryParse(controller.exerciseSetsController.text) ?? 3,
+                  int.tryParse(controller.exerciseRepsController.text) ?? 10,
+                  double.tryParse(controller.exerciseWeightController.text) ?? 0,
+                );
+                Get.back();
               }
             },
             style: ElevatedButton.styleFrom(
@@ -911,27 +770,5 @@ class _WorkoutTrackingScreenState extends State<WorkoutTrackingScreen> {
         ],
       ),
     );
-  }
-
-  int _estimateCalories(String duration, String intensity) {
-    final minutes = _parseDuration(duration);
-    final intensityMultiplier = {
-      'Low': 3,
-      'Moderate': 5,
-      'High': 7,
-      'Very High': 10,
-    }[intensity] ?? 5;
-    
-    return minutes * intensityMultiplier;
-  }
-
-  void _navigateToScreen(String route) {
-    Navigator.pushNamed(context, route);
-  }
-
-  void _removeWorkout(Map<String, dynamic> workout) {
-    setState(() {
-      workouts.remove(workout);
-    });
   }
 } 

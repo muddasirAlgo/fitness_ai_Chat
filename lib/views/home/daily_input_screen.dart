@@ -1,51 +1,13 @@
 import 'package:flutter/material.dart';
+import 'package:get/get.dart';
 import '../../components/app_text.dart';
 import '../../theme/app_colors.dart';
+import '../../controllers/health_metrics/health_metrics_controller.dart';
 
-class DailyInputScreen extends StatefulWidget {
-  const DailyInputScreen({super.key});
+class DailyInputScreen extends StatelessWidget {
+  DailyInputScreen({super.key});
 
-  @override
-  State<DailyInputScreen> createState() => _DailyInputScreenState();
-}
-
-class _DailyInputScreenState extends State<DailyInputScreen> {
-  final _formKey = GlobalKey<FormState>();
-  
-  // Form controllers
-  final TextEditingController _stepsController = TextEditingController();
-  final TextEditingController _caloriesController = TextEditingController();
-  final TextEditingController _waterController = TextEditingController();
-  final TextEditingController _sleepController = TextEditingController();
-  final TextEditingController _weightController = TextEditingController();
-  final TextEditingController _moodController = TextEditingController();
-  final TextEditingController _notesController = TextEditingController();
-  
-  // Activity tracking
-  String selectedActivity = '';
-  String selectedDuration = '';
-  String selectedIntensity = '';
-  
-  // Meal tracking
-  List<Map<String, dynamic>> meals = [];
-  
-  // Workout tracking
-  List<Map<String, dynamic>> workouts = [];
-  
-  // Date selection
-  DateTime selectedDate = DateTime.now();
-
-  @override
-  void dispose() {
-    _stepsController.dispose();
-    _caloriesController.dispose();
-    _waterController.dispose();
-    _sleepController.dispose();
-    _weightController.dispose();
-    _moodController.dispose();
-    _notesController.dispose();
-    super.dispose();
-  }
+  final HealthMetricsController controller = Get.put(HealthMetricsController());
 
   @override
   Widget build(BuildContext context) {
@@ -66,11 +28,11 @@ class _DailyInputScreenState extends State<DailyInputScreen> {
         actions: [
           IconButton(
             icon: const Icon(Icons.calendar_today, color: AppColors.white),
-            onPressed: () => _selectDate(context),
+            onPressed: () => controller.selectDate(context),
           ),
           PopupMenuButton<String>(
             icon: const Icon(Icons.more_vert, color: AppColors.white),
-            onSelected: (value) => _navigateToScreen(value),
+            onSelected: (value) => controller.navigateToScreen(value),
             itemBuilder: (context) => [
               const PopupMenuItem(
                 value: '/meal-tracking',
@@ -138,7 +100,7 @@ class _DailyInputScreenState extends State<DailyInputScreen> {
       ),
       body: SafeArea(
         child: Form(
-          key: _formKey,
+          key: controller.formKey,
           child: Column(
             children: [
               // Date Display
@@ -184,8 +146,7 @@ class _DailyInputScreenState extends State<DailyInputScreen> {
                         
                         // Quick Navigation
                         // _buildQuickNavigation(),
-                        
-                        const SizedBox(height: 24),
+                        // const SizedBox(height: 24),
                         
                         // Submit Button
                         _buildSubmitButton(),
@@ -204,21 +165,21 @@ class _DailyInputScreenState extends State<DailyInputScreen> {
   }
 
   Widget _buildDateDisplay() {
-    return Container(
+    return Obx(() => Container(
       padding: const EdgeInsets.all(16),
       child: Row(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          Icon(Icons.calendar_today, color: AppColors.white, size: 20),
+          const Icon(Icons.calendar_today, color: AppColors.white, size: 20),
           const SizedBox(width: 8),
           AppText.titleLarge(
-            text: '${selectedDate.day}/${selectedDate.month}/${selectedDate.year}',
+            text: '${controller.selectedDate.value.day}/${controller.selectedDate.value.month}/${controller.selectedDate.value.year}',
             color: AppColors.white,
             fontWeight: FontWeight.w600,
           ),
         ],
       ),
-    );
+    ));
   }
 
   Widget _buildBasicMetrics() {
@@ -233,7 +194,7 @@ class _DailyInputScreenState extends State<DailyInputScreen> {
         
         // Steps Input
         _buildInputField(
-          controller: _stepsController,
+          controller: controller.stepsController,
           label: 'Steps',
           hint: 'Enter your daily steps',
           icon: Icons.directions_walk,
@@ -245,7 +206,7 @@ class _DailyInputScreenState extends State<DailyInputScreen> {
         
         // Calories Input
         _buildInputField(
-          controller: _caloriesController,
+          controller: controller.caloriesController,
           label: 'Calories Burned',
           hint: 'Enter calories burned',
           icon: Icons.local_fire_department,
@@ -257,7 +218,7 @@ class _DailyInputScreenState extends State<DailyInputScreen> {
         
         // Water Intake
         _buildInputField(
-          controller: _waterController,
+          controller: controller.waterController,
           label: 'Water Intake',
           hint: 'Enter water consumption',
           icon: Icons.water_drop,
@@ -269,7 +230,7 @@ class _DailyInputScreenState extends State<DailyInputScreen> {
         
         // Sleep Hours
         _buildInputField(
-          controller: _sleepController,
+          controller: controller.sleepController,
           label: 'Sleep Hours',
           hint: 'Enter sleep duration',
           icon: Icons.bedtime,
@@ -281,7 +242,7 @@ class _DailyInputScreenState extends State<DailyInputScreen> {
         
         // Weight
         _buildInputField(
-          controller: _weightController,
+          controller: controller.weightController,
           label: 'Weight',
           hint: 'Enter your weight',
           icon: Icons.monitor_weight,
@@ -314,10 +275,10 @@ class _DailyInputScreenState extends State<DailyInputScreen> {
           style: const TextStyle(color: AppColors.white),
           decoration: InputDecoration(
             hintText: hint,
-            hintStyle: TextStyle(color: AppColors.textSecondary),
+            hintStyle: const TextStyle(color: AppColors.textSecondary),
             prefixIcon: Icon(icon, color: AppColors.primary),
             suffixText: suffix,
-            suffixStyle: TextStyle(color: AppColors.textSecondary),
+            suffixStyle: const TextStyle(color: AppColors.textSecondary),
             filled: true,
             fillColor: AppColors.background,
             border: OutlineInputBorder(
@@ -330,7 +291,7 @@ class _DailyInputScreenState extends State<DailyInputScreen> {
             ),
             focusedBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(12),
-              borderSide: BorderSide(color: AppColors.primary),
+              borderSide: const BorderSide(color: AppColors.primary),
             ),
           ),
         ),
@@ -351,9 +312,9 @@ class _DailyInputScreenState extends State<DailyInputScreen> {
         // Activity Type
         _buildDropdownField(
           label: 'Activity Type',
-          value: selectedActivity,
+          value: controller.selectedActivity.value,
           items: ['Walking', 'Running', 'Cycling', 'Swimming', 'Gym Workout', 'Yoga', 'Pilates', 'Dancing', 'Hiking', 'Other'],
-          onChanged: (value) => setState(() => selectedActivity = value ?? ''),
+          onChanged: (value) => controller.selectedActivity.value = value ?? '',
           icon: Icons.fitness_center,
         ),
         
@@ -362,9 +323,9 @@ class _DailyInputScreenState extends State<DailyInputScreen> {
         // Duration
         _buildDropdownField(
           label: 'Duration',
-          value: selectedDuration,
+          value: controller.selectedDuration.value,
           items: ['15 minutes', '30 minutes', '45 minutes', '1 hour', '1.5 hours', '2 hours', '2.5 hours', '3+ hours'],
-          onChanged: (value) => setState(() => selectedDuration = value ?? ''),
+          onChanged: (value) => controller.selectedDuration.value = value ?? '',
           icon: Icons.access_time,
         ),
         
@@ -373,32 +334,35 @@ class _DailyInputScreenState extends State<DailyInputScreen> {
         // Intensity
         _buildDropdownField(
           label: 'Intensity Level',
-          value: selectedIntensity,
+          value: controller.selectedIntensity.value,
           items: ['Low', 'Moderate', 'High', 'Very High'],
-          onChanged: (value) => setState(() => selectedIntensity = value ?? ''),
+          onChanged: (value) => controller.selectedIntensity.value = value ?? '',
           icon: Icons.speed,
         ),
         
         const SizedBox(height: 16),
         
         // Add Activity Button
-        if (selectedActivity.isNotEmpty && selectedDuration.isNotEmpty && selectedIntensity.isNotEmpty)
-          SizedBox(
-            width: double.infinity,
-            child: ElevatedButton.icon(
-              onPressed: _addActivity,
-              icon: const Icon(Icons.add),
-              label: AppText.bodyMedium(text: 'Add Activity'),
-              style: ElevatedButton.styleFrom(
-                backgroundColor: AppColors.primary,
-                foregroundColor: AppColors.white,
-                padding: const EdgeInsets.symmetric(vertical: 12),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(12),
+        Obx(() => controller.selectedActivity.value.isNotEmpty && 
+                   controller.selectedDuration.value.isNotEmpty && 
+                   controller.selectedIntensity.value.isNotEmpty
+            ? SizedBox(
+                width: double.infinity,
+                child: ElevatedButton.icon(
+                  onPressed: controller.addActivity,
+                  icon: const Icon(Icons.add),
+                  label: AppText.bodyMedium(text: 'Add Activity'),
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: AppColors.primary,
+                    foregroundColor: AppColors.white,
+                    padding: const EdgeInsets.symmetric(vertical: 12),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                  ),
                 ),
-              ),
-            ),
-          ),
+              )
+            : const SizedBox.shrink()),
       ],
     );
   }
@@ -462,30 +426,31 @@ class _DailyInputScreenState extends State<DailyInputScreen> {
               fontWeight: FontWeight.w600,
             ),
             IconButton(
-              onPressed: _addMeal,
+              onPressed: () => _showMealDialog(),
               icon: const Icon(Icons.add_circle, color: AppColors.primary),
             ),
           ],
         ),
         const SizedBox(height: 16),
         
-        if (meals.isEmpty)
-          Container(
-            padding: const EdgeInsets.all(20),
-            decoration: BoxDecoration(
-              color: AppColors.background,
-              borderRadius: BorderRadius.circular(12),
-              border: Border.all(color: AppColors.primary.withOpacity(0.3)),
-            ),
-            child: Center(
-              child: AppText.bodyMedium(
-                text: 'No meals added yet. Tap + to add a meal.',
-                color: AppColors.textSecondary,
+        Obx(() => controller.meals.isEmpty
+          ? Container(
+              padding: const EdgeInsets.all(20),
+              decoration: BoxDecoration(
+                color: AppColors.background,
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(color: AppColors.primary.withOpacity(0.3)),
               ),
-            ),
-          )
-        else
-          ...meals.map((meal) => _buildMealCard(meal)).toList(),
+              child: Center(
+                child: AppText.bodyMedium(
+                  text: 'No meals added yet. Tap + to add a meal.',
+                  color: AppColors.textSecondary,
+                ),
+              ),
+            )
+          : Column(
+              children: controller.meals.map((meal) => _buildMealCard(meal)).toList(),
+            )),
       ],
     );
   }
@@ -523,7 +488,7 @@ class _DailyInputScreenState extends State<DailyInputScreen> {
             ),
           ),
           IconButton(
-            onPressed: () => _removeMeal(meal),
+            onPressed: () => controller.removeMeal(meal),
             icon: const Icon(Icons.delete, color: Colors.red),
           ),
         ],
@@ -553,30 +518,31 @@ class _DailyInputScreenState extends State<DailyInputScreen> {
               fontWeight: FontWeight.w600,
             ),
             IconButton(
-              onPressed: _addWorkout,
+              onPressed: () => _showWorkoutDialog(),
               icon: const Icon(Icons.add_circle, color: AppColors.primary),
             ),
           ],
         ),
         const SizedBox(height: 16),
         
-        if (workouts.isEmpty)
-          Container(
-            padding: const EdgeInsets.all(20),
-            decoration: BoxDecoration(
-              color: AppColors.background,
-              borderRadius: BorderRadius.circular(12),
-              border: Border.all(color: AppColors.primary.withOpacity(0.3)),
-            ),
-            child: Center(
-              child: AppText.bodyMedium(
-                text: 'No workouts added yet. Tap + to add a workout.',
-                color: AppColors.textSecondary,
+        Obx(() => controller.workouts.isEmpty
+          ? Container(
+              padding: const EdgeInsets.all(20),
+              decoration: BoxDecoration(
+                color: AppColors.background,
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(color: AppColors.primary.withOpacity(0.3)),
               ),
-            ),
-          )
-        else
-          ...workouts.map((workout) => _buildWorkoutCard(workout)).toList(),
+              child: Center(
+                child: AppText.bodyMedium(
+                  text: 'No workouts added yet. Tap + to add a workout.',
+                  color: AppColors.textSecondary,
+                ),
+              ),
+            )
+          : Column(
+              children: controller.workouts.map((workout) => _buildWorkoutCard(workout)).toList(),
+            )),
       ],
     );
   }
@@ -592,7 +558,7 @@ class _DailyInputScreenState extends State<DailyInputScreen> {
       ),
       child: Row(
         children: [
-          Icon(
+          const Icon(
             Icons.fitness_center,
             color: AppColors.primary,
             size: 24,
@@ -603,19 +569,19 @@ class _DailyInputScreenState extends State<DailyInputScreen> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 AppText.titleMedium(
-                  text: workout['name'],
+                  text: workout['activityType'].toString().capitalizeFirst!,
                   fontWeight: FontWeight.w600,
                 ),
                 AppText.bodySmall(
-                  text: '${workout['duration']} • ${workout['intensity']} intensity',
+                  text: '${workout['duration']} • ${workout['intensityLevel'].toString().capitalizeFirst!} intensity',
                   color: AppColors.textSecondary,
                 ),
               ],
             ),
           ),
           IconButton(
-            onPressed: () => _removeWorkout(workout),
-            icon: const Icon(Icons.delete, color: Colors.red),
+            onPressed: () => controller.removeWorkout(workout),
+            icon: const Icon(Icons.delete, color: AppColors.redColor),
           ),
         ],
       ),
@@ -638,8 +604,10 @@ class _DailyInputScreenState extends State<DailyInputScreen> {
           fontWeight: FontWeight.w600,
         ),
         const SizedBox(height: 12),
-        Row(
-          mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+        Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          alignment: WrapAlignment.center,
           children: [
             _buildMoodButton('😊', 'Great'),
             _buildMoodButton('😐', 'Good'),
@@ -658,12 +626,12 @@ class _DailyInputScreenState extends State<DailyInputScreen> {
         ),
         const SizedBox(height: 8),
         TextFormField(
-          controller: _notesController,
+          controller: controller.notesController,
           maxLines: 3,
           style: const TextStyle(color: AppColors.white),
           decoration: InputDecoration(
             hintText: 'Add any notes about your day...',
-            hintStyle: TextStyle(color: AppColors.textSecondary),
+            hintStyle: const TextStyle(color: AppColors.textSecondary),
             filled: true,
             fillColor: AppColors.background,
             border: OutlineInputBorder(
@@ -676,7 +644,7 @@ class _DailyInputScreenState extends State<DailyInputScreen> {
             ),
             focusedBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(12),
-              borderSide: BorderSide(color: AppColors.primary),
+              borderSide: const BorderSide(color: AppColors.primary),
             ),
           ),
         ),
@@ -685,35 +653,37 @@ class _DailyInputScreenState extends State<DailyInputScreen> {
   }
 
   Widget _buildMoodButton(String emoji, String label) {
-    final isSelected = _moodController.text == label;
-    return GestureDetector(
-      onTap: () => setState(() => _moodController.text = label),
-      child: Container(
-        padding: const EdgeInsets.all(12),
-        decoration: BoxDecoration(
-          color: isSelected ? AppColors.primary : AppColors.background,
-          borderRadius: BorderRadius.circular(12),
-          border: Border.all(color: AppColors.primary.withOpacity(0.3)),
+    return Obx(() {
+      final isSelected = controller.selectedMood.value == label;
+      return GestureDetector(
+        onTap: () => controller.setMood(label),
+        child: Container(
+          padding: const EdgeInsets.all(12),
+          decoration: BoxDecoration(
+            color: isSelected ? AppColors.primary : AppColors.background,
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(color: AppColors.primary.withOpacity(0.3)),
+          ),
+          child: Column(
+            children: [
+              Text(emoji, style: const TextStyle(fontSize: 24)),
+              const SizedBox(height: 4),
+              AppText.bodySmall(
+                text: label,
+                color: isSelected ? AppColors.white : AppColors.textSecondary,
+              ),
+            ],
+          ),
         ),
-        child: Column(
-          children: [
-            Text(emoji, style: const TextStyle(fontSize: 24)),
-            const SizedBox(height: 4),
-            AppText.bodySmall(
-              text: label,
-              color: isSelected ? AppColors.white : AppColors.textSecondary,
-            ),
-          ],
-        ),
-      ),
-    );
+      );
+    });
   }
 
   Widget _buildSubmitButton() {
     return SizedBox(
       width: double.infinity,
       child: ElevatedButton(
-        onPressed: _submitData,
+        onPressed: controller.submitData,
         style: ElevatedButton.styleFrom(
           backgroundColor: AppColors.primary,
           foregroundColor: AppColors.white,
@@ -730,76 +700,13 @@ class _DailyInputScreenState extends State<DailyInputScreen> {
     );
   }
 
-  void _selectDate(BuildContext context) async {
-    final DateTime? picked = await showDatePicker(
-      context: context,
-      initialDate: selectedDate,
-      firstDate: DateTime.now().subtract(const Duration(days: 365)),
-      lastDate: DateTime.now(),
-      builder: (context, child) {
-        return Theme(
-          data: Theme.of(context).copyWith(
-            colorScheme: ColorScheme.dark(
-              primary: AppColors.primary,
-              onPrimary: AppColors.white,
-              surface: AppColors.cardBackground,
-              onSurface: AppColors.white,
-            ),
-          ),
-          child: child!,
-        );
-      },
-    );
-    if (picked != null && picked != selectedDate) {
-      setState(() {
-        selectedDate = picked;
-      });
-    }
-  }
-
-  void _addActivity() {
-    if (selectedActivity.isNotEmpty && selectedDuration.isNotEmpty && selectedIntensity.isNotEmpty) {
-      setState(() {
-        workouts.add({
-          'name': selectedActivity,
-          'duration': selectedDuration,
-          'intensity': selectedIntensity,
-        });
-        selectedActivity = '';
-        selectedDuration = '';
-        selectedIntensity = '';
-      });
-    }
-  }
-
-  void _addMeal() {
-    _showMealDialog();
-  }
-
-  void _addWorkout() {
-    _showWorkoutDialog();
-  }
-
-  void _removeMeal(Map<String, dynamic> meal) {
-    setState(() {
-      meals.remove(meal);
-    });
-  }
-
-  void _removeWorkout(Map<String, dynamic> workout) {
-    setState(() {
-      workouts.remove(workout);
-    });
-  }
-
   void _showMealDialog() {
     final nameController = TextEditingController();
     final caloriesController = TextEditingController();
     String selectedType = 'Breakfast';
 
-    showDialog(
-      context: context,
-      builder: (context) => AlertDialog(
+    Get.dialog(
+      AlertDialog(
         backgroundColor: AppColors.cardBackground,
         title: AppText.titleLarge(
           text: 'Add Meal',
@@ -813,7 +720,7 @@ class _DailyInputScreenState extends State<DailyInputScreen> {
               style: const TextStyle(color: AppColors.white),
               decoration: InputDecoration(
                 labelText: 'Meal Name',
-                labelStyle: TextStyle(color: AppColors.textSecondary),
+                labelStyle: const TextStyle(color: AppColors.textSecondary),
                 border: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(8),
                 ),
@@ -826,7 +733,7 @@ class _DailyInputScreenState extends State<DailyInputScreen> {
               style: const TextStyle(color: AppColors.white),
               decoration: InputDecoration(
                 labelText: 'Calories',
-                labelStyle: TextStyle(color: AppColors.textSecondary),
+                labelStyle: const TextStyle(color: AppColors.textSecondary),
                 border: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(8),
                 ),
@@ -839,7 +746,7 @@ class _DailyInputScreenState extends State<DailyInputScreen> {
               style: const TextStyle(color: AppColors.white),
               decoration: InputDecoration(
                 labelText: 'Meal Type',
-                labelStyle: TextStyle(color: AppColors.textSecondary),
+                labelStyle: const TextStyle(color: AppColors.textSecondary),
                 border: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(8),
                 ),
@@ -853,7 +760,7 @@ class _DailyInputScreenState extends State<DailyInputScreen> {
         ),
         actions: [
           TextButton(
-            onPressed: () => Navigator.pop(context),
+            onPressed: () => Get.back(),
             child: AppText.bodyMedium(
               text: 'Cancel',
               color: AppColors.textSecondary,
@@ -862,14 +769,12 @@ class _DailyInputScreenState extends State<DailyInputScreen> {
           ElevatedButton(
             onPressed: () {
               if (nameController.text.isNotEmpty && caloriesController.text.isNotEmpty) {
-                setState(() {
-                  meals.add({
-                    'name': nameController.text,
-                    'calories': int.tryParse(caloriesController.text) ?? 0,
-                    'type': selectedType,
-                  });
+                controller.meals.add({
+                  'name': nameController.text,
+                  'calories': int.tryParse(caloriesController.text) ?? 0,
+                  'type': selectedType,
                 });
-                Navigator.pop(context);
+                Get.back();
               }
             },
             style: ElevatedButton.styleFrom(
@@ -890,9 +795,8 @@ class _DailyInputScreenState extends State<DailyInputScreen> {
     String selectedDuration = '30 minutes';
     String selectedIntensity = 'Moderate';
 
-    showDialog(
-      context: context,
-      builder: (context) => AlertDialog(
+    Get.dialog(
+      AlertDialog(
         backgroundColor: AppColors.cardBackground,
         title: AppText.titleLarge(
           text: 'Add Workout',
@@ -906,7 +810,7 @@ class _DailyInputScreenState extends State<DailyInputScreen> {
               style: const TextStyle(color: AppColors.white),
               decoration: InputDecoration(
                 labelText: 'Workout Name',
-                labelStyle: TextStyle(color: AppColors.textSecondary),
+                labelStyle: const TextStyle(color: AppColors.textSecondary),
                 border: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(8),
                 ),
@@ -919,7 +823,7 @@ class _DailyInputScreenState extends State<DailyInputScreen> {
               style: const TextStyle(color: AppColors.white),
               decoration: InputDecoration(
                 labelText: 'Duration',
-                labelStyle: TextStyle(color: AppColors.textSecondary),
+                labelStyle: const TextStyle(color: AppColors.textSecondary),
                 border: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(8),
                 ),
@@ -936,7 +840,7 @@ class _DailyInputScreenState extends State<DailyInputScreen> {
               style: const TextStyle(color: AppColors.white),
               decoration: InputDecoration(
                 labelText: 'Intensity',
-                labelStyle: TextStyle(color: AppColors.textSecondary),
+                labelStyle: const TextStyle(color: AppColors.textSecondary),
                 border: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(8),
                 ),
@@ -950,7 +854,7 @@ class _DailyInputScreenState extends State<DailyInputScreen> {
         ),
         actions: [
           TextButton(
-            onPressed: () => Navigator.pop(context),
+            onPressed: () => Get.back(),
             child: AppText.bodyMedium(
               text: 'Cancel',
               color: AppColors.textSecondary,
@@ -959,14 +863,12 @@ class _DailyInputScreenState extends State<DailyInputScreen> {
           ElevatedButton(
             onPressed: () {
               if (nameController.text.isNotEmpty) {
-                setState(() {
-                  workouts.add({
-                    'name': nameController.text,
-                    'duration': selectedDuration,
-                    'intensity': selectedIntensity,
-                  });
+                controller.workouts.add({
+                  'activityType': nameController.text,
+                  'duration': selectedDuration,
+                  'intensityLevel': selectedIntensity,
                 });
-                Navigator.pop(context);
+                Get.back();
               }
             },
             style: ElevatedButton.styleFrom(
@@ -980,99 +882,5 @@ class _DailyInputScreenState extends State<DailyInputScreen> {
         ],
       ),
     );
-  }
-
-  // Widget _buildQuickNavigation() {
-  //   return Column(
-  //     crossAxisAlignment: CrossAxisAlignment.start,
-  //     children: [
-  //       AppText.titleLarge(
-  //         text: 'Quick Navigation',
-  //         fontWeight: FontWeight.w600,
-  //       ),
-  //       const SizedBox(height: 16),
-  //       Wrap(
-  //         spacing: 12,
-  //         runSpacing: 12,
-  //         children: [
-  //           _buildNavigationButton('Meal Tracking', Icons.restaurant, '/meal-tracking'),
-  //           _buildNavigationButton('Workout Tracking', Icons.fitness_center, '/workout-tracking'),
-  //           _buildNavigationButton('Water & Sleep', Icons.water_drop, '/water-sleep-tracking'),
-  //           _buildNavigationButton('Activity Location', Icons.location_on, '/activity-location'),
-  //           _buildNavigationButton('Body Measurements', Icons.monitor_weight, '/body-measurements'),
-  //           _buildNavigationButton('Mindfulness', Icons.self_improvement, '/mindfulness'),
-  //         ],
-  //       ),
-  //     ],
-  //   );
-  // }
-
-  // Widget buildNavigationButton(String title, IconData icon, String route) {
-  //   return GestureDetector(
-  //     onTap: () => _navigateToScreen(route),
-  //     child: Container(
-  //       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-  //       decoration: BoxDecoration(
-  //         color: AppColors.primary.withOpacity(0.1),
-  //         borderRadius: BorderRadius.circular(12),
-  //         border: Border.all(color: AppColors.primary.withOpacity(0.3)),
-  //       ),
-  //       child: Row(
-  //         mainAxisSize: MainAxisSize.min,
-  //         children: [
-  //           Icon(icon, color: AppColors.primary, size: 20),
-  //           const SizedBox(width: 8),
-  //           AppText.bodyMedium(
-  //             text: title,
-  //             fontWeight: FontWeight.w600,
-  //             color: AppColors.primary,
-  //           ),
-  //         ],
-  //       ),
-  //     ),
-  //   );
-  // }
-
-  void _navigateToScreen(String route) {
-    Navigator.pushNamed(context, route);
-  }
-
-  void _submitData() {
-    if (_formKey.currentState!.validate()) {
-      // Here you would typically send the data to your API
-      final data = {
-        'date': selectedDate.toIso8601String(),
-        'steps': int.tryParse(_stepsController.text) ?? 0,
-        'calories': int.tryParse(_caloriesController.text) ?? 0,
-        'water': double.tryParse(_waterController.text) ?? 0,
-        'sleep': double.tryParse(_sleepController.text) ?? 0,
-        'weight': double.tryParse(_weightController.text) ?? 0,
-        'mood': _moodController.text,
-        'notes': _notesController.text,
-        'meals': meals,
-        'workouts': workouts,
-      };
-      
-      print('Submitting data: $data');
-      
-      // Show success message
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: AppText.bodyMedium(
-            text: 'Daily data saved successfully!',
-            color: AppColors.white,
-          ),
-          backgroundColor: Colors.green,
-        ),
-      );
-      
-      // Clear form
-      _formKey.currentState!.reset();
-      setState(() {
-        meals.clear();
-        workouts.clear();
-        _moodController.clear();
-      });
-    }
   }
 } 

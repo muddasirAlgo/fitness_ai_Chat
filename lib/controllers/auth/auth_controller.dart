@@ -829,11 +829,18 @@ class AuthController extends GetxController {
       location.value = profile.location ?? '';
       purposeOfJoining.value = profile.purposeOfJoining.toString();
 
-      // Set controller values for text fields
-      nameController.text = profile.name ?? '';
-      phoneNumberController.text =
-          profile.phoneNumber?.replaceFirst('+92', '') ?? '';
-      locationController.text = profile.location ?? '';
+      // Set controller values for text fields only if they haven't been disposed
+      try {
+        if (!nameController.hasListeners) return;
+        nameController.text = profile.name ?? '';
+        phoneNumberController.text =
+            profile.phoneNumber?.replaceFirst('+92', '') ?? '';
+        locationController.text = profile.location ?? '';
+      } catch (e) {
+        // Controllers have been disposed, skip setting text
+        debugPrint("TextEditingController disposed, skipping text setting: $e");
+        return;
+      }
     }
 
     if (userProfile.value?.healthMetrics != null) {
@@ -872,6 +879,13 @@ class AuthController extends GetxController {
       }
 
       var response = await Api().get(url: fetchProfile);
+      
+      // Check if controller is still active before proceeding
+      if (!nameController.hasListeners) {
+        debugPrint("Controller disposed, aborting profile update");
+        return;
+      }
+      
       if (response.statusCode == 200) {
         userProfile.value = UserProfile.fromJson(response.data);
 
@@ -912,9 +926,21 @@ class AuthController extends GetxController {
     location.value = '';
     purposeOfJoining.value = '';
 
-    nameController.clear();
-    phoneNumberController.clear();
-    locationController.clear();
+    // Clear controller values only if they haven't been disposed
+    try {
+      if (nameController.hasListeners) {
+        nameController.clear();
+      }
+      if (phoneNumberController.hasListeners) {
+        phoneNumberController.clear();
+      }
+      if (locationController.hasListeners) {
+        locationController.clear();
+      }
+    } catch (e) {
+      // Controllers have been disposed, skip clearing
+      debugPrint("TextEditingController disposed, skipping clear: $e");
+    }
 
     // Reset to default values
     height.value = 150.0;

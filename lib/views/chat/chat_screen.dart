@@ -6,7 +6,7 @@ import 'package:get/get.dart';
 import '../../components/app_text.dart';
 import '../../components/app_nav_bar.dart';
 import '../../theme/app_colors.dart';
-import '../../controllers/chat_controller.dart';
+import '../../controllers/chat/chat_controller.dart';
 import 'dart:io';
 
 class ChatScreen extends StatelessWidget {

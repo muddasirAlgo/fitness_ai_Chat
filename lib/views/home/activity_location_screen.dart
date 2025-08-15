@@ -174,7 +174,7 @@ class _ActivityLocationScreenState extends State<ActivityLocationScreen> {
       child: Row(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          Icon(Icons.calendar_today, color: AppColors.white, size: 20),
+          const Icon(Icons.calendar_today, color: AppColors.white, size: 20),
           const SizedBox(width: 8),
           AppText.titleLarge(
             text: '${selectedDate.day}/${selectedDate.month}/${selectedDate.year}',
